@@ -125,6 +125,7 @@
 #include "TextGrid_extensions.h"
 #include "TextGridTierNavigator.h"
 #include "TextGridNavigator.h"
+#include "TIMITCorpus.h"
 #include "Vector_extensions.h"
 
 #include "Categories_and_Strings.h"
@@ -142,11 +143,13 @@
 #include "TableOfReal_and_SVD.h"
 #include "TextGrid_and_DurationTier.h"
 #include "TextGrid_and_PitchTier.h"
+#include "TIMITCorpus.h"
 #include "VowelEditor.h"
 
 #include "praat_TimeFrameSampled.h"
 #include "praat_Matrix.h"
 #include "praat_TableOfReal.h"
+#include "praat_TextGrid_init.h"
 #include "praat_uvafon_init.h"
 
 void praat_TableOfReal_init2 (ClassInfo klas);
@@ -8677,7 +8680,7 @@ DIRECT (CREATION_WINDOW__VowelEditor_create) {
 
 static autoDaata cmuAudioFileRecognizer (integer nread, const char *header, MelderFile file) {
 	return nread < 12 || header [0] != 6 || header [1] != 0 ?
-	       autoSound () : Sound_readFromCmuAudioFile (file);
+		autoSound () : Sound_readFromCmuAudioFile (file);
 }
 
 static autoDaata oggFileRecognizer (integer nread, const char *header, MelderFile file) {
@@ -8701,6 +8704,14 @@ static autoDaata oggFileRecognizer (integer nread, const char *header, MelderFil
 		Leave rest of checking to libVorbis
 	*/
 	return Sound_readFromOggVorbisFile (file);
+}
+
+static autoDaata xlsxFileRecognizer (integer nread, const char *header, MelderFile file) {
+	if (nread < 5)
+		return autoDaata ();
+	if (header [0] == 0x50 && header [1] == 0x4B && header [2] == 0x03 && header [3] == 0x04)
+		return Table_readFromXLSXFile (file);
+	return autoDaata ();
 }
 
 void praat_CC_init (ClassInfo klas) {
@@ -9014,9 +9025,9 @@ void praat_David_generics_new_init () {
 void praat_David_init ();
 void praat_David_init () {
 
-	Data_recognizeFileType (TextGrid_TIMITLabelFileRecognizer);
 	Data_recognizeFileType (cmuAudioFileRecognizer);
 	Data_recognizeFileType (oggFileRecognizer);
+	Data_recognizeFileType (xlsxFileRecognizer);
 
 	Thing_recognizeClassesByName (classActivationList, classBarkFilter, classBarkSpectrogram,
 		classCategories, classCepstrum, classCCA,
@@ -9029,7 +9040,7 @@ void praat_David_init () {
 		classMelFilter, classMelSpectrogram, classNavigationContext,
 		classPatternList, classPCA, classRoots,
 		classSimpleString, classStringsIndex, classSpeechSynthesizer, classSPINET, classSSCP,
-		classSVD, classTextGridNavigator, classTextGridTierNavigator
+		classSVD, classTextGridNavigator, classTextGridTierNavigator, classTIMITCorpus
 	);
 
 	Thing_recognizeClassByOtherName (classExcitationList, U"Excitations");
@@ -9227,6 +9238,8 @@ void praat_David_init () {
 	praat_FunctionSeries_init (classChebyshevSeries);
 	praat_addAction1 (classChebyshevSeries, 0, U"To Polynomial", U"Analyse", 0,
 			CONVERT_EACH_TO_ONE__ChebyshevSeries_to_Polynomial);
+	
+	praat_init_Corpus (classTIMITCorpus);
 
 	praat_addAction1 (classCCA, 1, U"CCA help", nullptr, 0,
 			HELP__CCA_help);

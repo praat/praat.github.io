@@ -1,5 +1,5 @@
 # meson.build of the library "dwtools"
-# David Weenink, 18 October 2025
+# David Weenink, 9 Nobember 2026
 
 sources = '''
 	ActivationList.cpp AffineTransform.cpp AnalyticSound.cpp
@@ -10,6 +10,7 @@ sources = '''
 	ComplexSpectrogram.cpp Configuration.cpp ContingencyTable.cpp
 	Configuration_AffineTransform.cpp
 	Configuration_and_Procrustes.cpp ConstantQSpectrograms.cpp
+	TIMITCorpus.cpp
 	DataModeler.cpp Distance.cpp
 	DTW.cpp DTW_and_TextGrid.cpp
 	Discriminant.cpp  Discriminant_PatternList_Categories.cpp
@@ -60,7 +61,7 @@ libdwtools = static_library (
 	'dwtools',
 	sources : sources,
 	dependencies: gtk_dep,
-	include_directories : [dwsys_inc, clapack_inc, EEG_inc, espeak_inc, fon_inc, foned_inc, opusfile_inc, vorbis_inc, kar_inc, LPC_inc, melder_inc, stat_inc, sys_inc]
+	include_directories : [dwsys_inc, clapack_inc, EEG_inc, espeak_inc, fon_inc, foned_inc, opusfile_inc, vorbis_inc, kar_inc, LPC_inc, melder_inc, stat_inc, xlsxio_inc, sys_inc]
 	)
 
 libdwtools_dep = declare_dependency (

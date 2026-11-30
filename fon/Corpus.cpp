@@ -40,6 +40,16 @@
 
 Thing_implement (Corpus, Daata, 0);
 
+autoSound structCorpus :: extractSound (integer recordingNumber) {
+	autoSound sound;
+	return sound;
+}
+
+autoTextGrid structCorpus :: extractTextGrid (integer recordingNumber) {
+	autoTextGrid textgrid;
+	return textgrid;
+}
+
 autoCorpus Corpus_create (conststring32 folderWithSoundFiles, conststring32 soundFileExtension,
 	conststring32 folderWithAnnotationFiles, conststring32 annotationFileExtension)
 {
@@ -49,6 +59,7 @@ autoCorpus Corpus_create (conststring32 folderWithSoundFiles, conststring32 soun
 		folderWithAnnotationFiles = folderWithSoundFiles;
 	my folderWithAnnotationFiles = Melder_dup (folderWithAnnotationFiles);
 	autoSTRVEC fileList = fileNames_STRVEC (Melder_cat (folderWithSoundFiles, U"/*.", soundFileExtension));
+	my recordings = Thing_new (Table);
 	Table_initWithColumnNames (my recordings.get(), fileList.size,
 			autoSTRVEC ({ U"Sound", U"Annotation" }).get());
 	autoMelderString annotationFileName;
@@ -64,11 +75,37 @@ autoCorpus Corpus_create (conststring32 folderWithSoundFiles, conststring32 soun
 		if (MelderFile_exists (& annotationFile))
 			Table_setStringValue (my recordings.get(), ifile, 2, annotationFileName.string);
 	}
+	my speakers = Thing_new (Table);
+	
+	Table_initWithColumnNames (my speakers.get(), 0,
+			autoSTRVEC ({ U"ID"}).get());
 	return me;
 }
 
-autoCorpus Corpus_importFromCGN (conststring32 rootFolderPath) {
-	autoCorpus me = Thing_new (Corpus);
+Thing_implement (CGNCorpus, Daata, 0);
+
+autoSound structCGNCorpus :: extractSound (integer recordingNumber) {
+	structMelderFolder wavFolder { };
+	Melder_relativePathToFolder (folderWithSoundFiles.get(), & wavFolder);
+	structMelderFolder compFolder { };
+	MelderFolder_getSubfolder (& wavFolder, Table_getStringValue_a (recordings.get(), recordingNumber, 1), & compFolder);
+	structMelderFolder countryFolder { };
+	MelderFolder_getSubfolder (& compFolder, Table_getStringValue_a (recordings.get(), recordingNumber, 2), & countryFolder);
+	structMelderFile soundFile { };
+	MelderFolder_getFile (& countryFolder, Table_getStringValue_a (recordings.get(), recordingNumber, 3), & soundFile);
+	autoSound thee = Sound_readFromSoundFile (& soundFile);
+	Thing_setName (thee.get(), Table_getStringValue_a (recordings.get(), recordingNumber, 3));
+	return thee;
+}
+
+autoTextGrid structCGNCorpus :: extractTextGrid (integer recordingNumber) {
+	autoTextGrid thee = Data_copy (textGrids.at [recordingNumber]);
+	Thing_setName (thee.get(), Table_getStringValue_a (recordings.get(), recordingNumber, 3));
+	return thee;
+}
+
+autoCGNCorpus Corpus_importFromCGN (conststring32 rootFolderPath) {
+	autoCGNCorpus me = Thing_new (CGNCorpus);
 	const conststring32 columnNames_array [] = { U"component", U"region", U"recording" };
 	my recordings = Table_createWithColumnNames (0, ARRAY_TO_STRVEC (columnNames_array));
 
@@ -155,9 +192,9 @@ autoTextGrid Corpus_extractTextGrid_number (Corpus me, integer recordingNumber) 
 		U"The recording number (", recordingNumber, U") should be at least 1.");
 	Melder_require (recordingNumber <= my recordings -> rows.size,
 		U"The recording number (", recordingNumber, U") should be at most the number of recordings (", my recordings -> rows.size, U").");
-	autoTextGrid thee = Data_copy (my textGrids.at [recordingNumber]);
-	Thing_setName (thee.get(), Table_getStringValue_a (my recordings.get(), recordingNumber, 3));
-	return thee;
+	Melder_require (my textGrids.size > 0, 
+		U"This corpus has no TextGrids.");
+	return my extractTextGrid (recordingNumber);
 }
 
 autoSound Corpus_extractSound_number (Corpus me, integer recordingNumber) {
@@ -165,20 +202,10 @@ autoSound Corpus_extractSound_number (Corpus me, integer recordingNumber) {
 		U"The recording number (", recordingNumber, U") should be at least 1.");
 	Melder_require (recordingNumber <= my recordings -> rows.size,
 		U"The recording number (", recordingNumber, U") should be at most the number of recordings (", my recordings -> rows.size, U").");
-	structMelderFolder wavFolder { };
-	Melder_relativePathToFolder (my folderWithSoundFiles.get(), & wavFolder);
-	structMelderFolder compFolder { };
-	MelderFolder_getSubfolder (& wavFolder, Table_getStringValue_a (my recordings.get(), recordingNumber, 1), & compFolder);
-	structMelderFolder countryFolder { };
-	MelderFolder_getSubfolder (& compFolder, Table_getStringValue_a (my recordings.get(), recordingNumber, 2), & countryFolder);
-	structMelderFile soundFile { };
-	MelderFolder_getFile (& countryFolder, Table_getStringValue_a (my recordings.get(), recordingNumber, 3), & soundFile);
-	autoSound thee = Sound_readFromSoundFile (& soundFile);
-	Thing_setName (thee.get(), Table_getStringValue_a (my recordings.get(), recordingNumber, 3));
-	return thee;
+	return my extractSound (recordingNumber);
 }
 
-autoCorpus Corpus_extractComponents (Corpus me,
+autoCGNCorpus CGNCorpus_extractComponents (CGNCorpus me,
 	bool comp_a, bool comp_b, bool comp_c, bool comp_d, bool comp_e,
 	bool comp_f, bool comp_g, bool comp_h, bool comp_i, bool comp_j,
 	bool comp_k, bool comp_l, bool comp_m, bool comp_n, bool comp_o
@@ -188,7 +215,7 @@ autoCorpus Corpus_extractComponents (Corpus me,
 		comp_f, comp_g, comp_h, comp_i, comp_j,
 		comp_k, comp_l, comp_m, comp_n, comp_o
 	};
-	autoCorpus thee = Data_copy (me);
+	autoCGNCorpus thee = Data_copy (me);
 	for (integer row = thy recordings -> rows.size; row >= 1; row --) {
 		conststring32 component = Table_getStringValue_a (thy recordings.get(), row, 1);
 		Melder_require (Melder_stringMatchesCriterion (component, kMelder_string::STARTS_WITH, U"comp-", true),
@@ -204,7 +231,7 @@ autoCorpus Corpus_extractComponents (Corpus me,
 	return thee;
 }
 
-autoCorpus Corpus_extractEducationRegions (Corpus me,
+autoCGNCorpus CGNCorpus_extractSpeakerEducationRegions (CGNCorpus me,
 	bool sHolland, bool nHolland, bool wUtrecht, bool zeeland, bool eUtrecht,
 	bool guelders, bool veluwe, bool wFriesland, bool polders, bool achterhoek,
 	bool overijssel, bool drenthe, bool groningen, bool frisia, bool nBrabant,
@@ -218,7 +245,7 @@ autoCorpus Corpus_extractEducationRegions (Corpus me,
 		eLimburg, netherlands, sBrabant, eFlanders, wFlanders,
 		wLimburg, nBelgium, sBelgium, reg_other, reg_unknown
 	};
-	autoCorpus thee = Data_copy (me);
+	autoCGNCorpus thee = Data_copy (me);
 	for (integer row = thy recordings -> rows.size; row >= 1; row --) {
 		TextGrid textgrid = thy textGrids.at [row];
 		bool foundMatch = false;
@@ -226,14 +253,15 @@ autoCorpus Corpus_extractEducationRegions (Corpus me,
 			IntervalTier tier = (IntervalTier) textgrid -> tiers->at [itier];   // TODO: check cast
 			conststring32 tierName = tier -> name.get();
 			if (Melder_stringMatchesCriterion (tierName, kMelder_string::STARTS_WITH, U"ort/", true)) {
-				const conststring32 speakerName = & tier -> name [4];
-				integer speakerRow = Table_searchColumn (thy speakers.get(), 5, speakerName);
+				static MelderString speakerName;
+				MelderString_copy (& speakerName, & tier -> name [4]);
+				integer speakerRow = Table_searchColumn (thy speakers.get(), 5, speakerName.string);
 				if (speakerRow == 0) {
-					if (! str32equ (speakerName, U"BACKGROUND") &&
-						! str32equ (speakerName, U"COMMENT") &&
-						! str32equ (speakerName, U"UNKNOWN") &&
-						! str32equ (speakerName, U"N00383"))
-						Melder_crash (U"<<", speakerName, U">> <<", tierName, U">>");
+					if (! str32equ (speakerName.string, U"BACKGROUND") &&
+						! str32equ (speakerName.string, U"COMMENT") &&
+						! str32equ (speakerName.string, U"UNKNOWN") &&
+						! str32equ (speakerName.string, U"N00383"))
+						Melder_crash (U"<<", speakerName.string, U">> <<", tierName, U">>");
 				} else {
 					conststring32 speakerRegionCode = Table_getStringValue_a (thy speakers.get(), speakerRow, 17);
 					integer icode = 0;
@@ -241,13 +269,18 @@ autoCorpus Corpus_extractEducationRegions (Corpus me,
 						if (str32equ (speakerRegionCode, Corpus_CGN_regionCodes [icode]))
 							break;
 					if (icode >= 25) {
-						if (str32equ (speakerRegionCode, U"regB"))
+						if (str32equ (speakerRegionCode, U"regB"))   // this fixes a mistake in the CGN_2.0.3 speakers table; turn into "other"
 							icode = 24;
 					}
 					if (icode >= 25)
 						Melder_crash (icode, U" <<", speakerRegionCode, U">>");
 					if (regions [icode]) {
 						foundMatch = true;
+						for (integer jtier = 1; jtier <= textgrid -> tiers->size; jtier ++) {
+							IntervalTier tierj = (IntervalTier) textgrid -> tiers->at [jtier];   // TODO: check cast
+							if (str32str (tierj -> name.get(), speakerName.string))
+								Thing_setName (tierj, Melder_cat (tierj -> name.get(), U"(", Corpus_CGN_regions_abbreviated [icode], U")"));
+						}
 						break;
 					}
 				}
