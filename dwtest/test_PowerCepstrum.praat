@@ -31,6 +31,7 @@ procedure testZerosInSpectrum
 	.sound = Create Sound from formula: "silence", 1, 0, 1, 44100, "0"
 	.powerCepstrogram = To PowerCepstrogram: 60, 0.002, 5000, 50
 	.powerCepstrum = To PowerCepstrum (slice): 0.2
+	Formula: ~ undefined
 	.error$ = "One of the slopes is undefined." + newline$ + "kth slope could not be selected."
 	asserterror '.error$'
 	.cpp = Get peak prominence: 60, 333, "parabolic", 0.001, 0.05, "Straight", "Robust slow"
