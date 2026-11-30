@@ -1,5 +1,5 @@
 # test_PowerCepstrum.praat
-# djmw 20190910, 20220721, 20241201, 20251231
+# djmw 20190910, 20220721, 20241201, 20251231, 20261127
 
 appendInfoLine: "test_PowerCepstrum.praat"
 
@@ -21,7 +21,27 @@ appendInfoLine: "test_PowerCepstrum.praat"
 
 @testSearchDomain
 
+@testZerosInSpectrum
+
 appendInfoLine: "test_PowerCepstrum.praat OK"
+
+procedure testZerosInSpectrum
+	appendInfoLine: tab$, "testZerosInSpectrum:"
+	appendInfo:	 tab$, tab$, "Silence: "
+	.sound = Create Sound from formula: "silence", 1, 0, 1, 44100, "0"
+	.powerCepstrogram = To PowerCepstrogram: 60, 0.002, 5000, 50
+	.powerCepstrum = To PowerCepstrum (slice): 0.2
+	.error$ = "One of the slopes is undefined." + newline$ + "kth slope could not be selected."
+	asserterror '.error$'
+	.cpp = Get peak prominence: 60, 333, "parabolic", 0.001, 0.05, "Straight", "Robust slow"
+	removeObject: .powerCepstrum, .powerCepstrogram, .sound
+	appendInfoLine: " OK"
+
+	# randomly setting values 'undefined' in a PowerCepstrum cannot be tested
+	# reliably because we never know if that slope will be calculated or skipped
+	# because the SlopeSelector is linear in the number of slopes it needs to calculate. 
+	appendInfoLine: tab$, "testZerosInSpectrum: OK"
+endproc
 
 procedure testCalibratedPowerCepstrums: .ntries
 	appendInfoLine: tab$, "testCalibratedPowerCepstrums"
