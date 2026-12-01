@@ -73,8 +73,8 @@ void Sound_into_Formant_burg (constSound me, mutableLPC intermediateLPC, mutable
 	const double samplingPeriod = intermediateLPC -> samplingPeriod;
 
 	MelderThread_PARALLEL (outputFormant -> nx, thresholdNumberOfFramesPerThread) {
-		autoSoundFrames soundFrames = SoundFrames_create_fixedSampling (me, intermediateLPC, effectiveAnalysisWidth,
-				kSound_windowShape::GAUSSIAN_2, true);
+		autoSoundFrames soundFrames = SoundFrames_create (me, intermediateLPC, effectiveAnalysisWidth,
+				kSound_windowShape::GAUSSIAN_2, true, -1);
 		integer info;
 		autoVEC aa = raw_VEC (order);
 		autoVEC b1 = raw_VEC (soundFrames -> soundFrameSize);
@@ -121,8 +121,8 @@ void Sound_and_LPC_into_Formant (constSound inputSound, constLPC inputLPC, mutab
 	const integer thresholdNumberOfFramesPerThread = 40;
 	const double samplingPeriod = inputLPC -> samplingPeriod;
 	MelderThread_PARALLEL (outputFormant -> nx, thresholdNumberOfFramesPerThread) {
-		autoSoundFrames soundFrames = SoundFrames_createForSampled (inputSound, intermediateLPC, effectiveAnalysisWidth,
-				kSound_windowShape::GAUSSIAN_2, true, false, 0_integer);
+		autoSoundFrames soundFrames = SoundFrames_create (inputSound, intermediateLPC, effectiveAnalysisWidth,
+				kSound_windowShape::GAUSSIAN_2, true, -1);
 		integer info;
 		autoRobustLPCWorkspace ws = RobustLPCWorkspace_create (inputLPC, inputSound, intermediateLPC,
 				effectiveAnalysisWidth, kSound_windowShape :: GAUSSIAN_2, k_stdev, itermax, tol, wantlocation);

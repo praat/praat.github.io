@@ -147,7 +147,10 @@ void structSlopeSelector :: getKth_TheilSen (integer k, double& kth, double& kp1
 				ihigh = currentInversions [j + 1];
 				const integer ipoint = numberOfPoints + 1 - ilow;		// ilow
 				const integer jpoint = numberOfPoints + 1 - ihigh;		// ihigh;
-				xslopes [i].real = (yp [ipoint] - yp [jpoint]) / (xp [ipoint] - xp [jpoint]);	// the slope
+				const double slope = (yp [ipoint] - yp [jpoint]) / (xp [ipoint] - xp [jpoint]);
+				Melder_require (! isundef (slope),
+					U"One of the slopes is undefined.");
+				xslopes [i].real = slope;
 				xslopes [i].low  = ilow;
 				xslopes [i].high = ihigh;
 			}

@@ -47,45 +47,65 @@ inline double getPhysicalAnalysisWidth (double effectiveAnalysisWidth, kSound_wi
 Thing_define (SoundFrames, Thing) {
 
 	constSound inputSound;
-	mutableSampled output;
+	mutableSampled output;					// needed for the x1, dx, nx
 	double physicalAnalysisWidth;			// depends on the effectiveAnalysiswidth and the window window shape
-	integer soundFrameSize; 				// determined by the physicalAnalysisWidth and the samplingFrequency of the Sound
-	autoSound frameAsSound;					// the (possibly multichannel) frame as a Sound
+	integer soundFrameSize; 				// deoends on the physicalAnalysisWidth and the samplingFrequency of the Sound
+	autoSound frameAsSound;					// the (possibly multichannel) frame
 	autoVEC windowFunction;					// the actual window used of size soundFrameSize
 	autoVEC soundFrame;						// convenience: average of the channels
-	kSound_windowShape windowShape;			// Type: Rectangular, triangular, hamming, etc..
+	kSound_windowShape windowShape;			// Type: Rectangular, Triangular, Hamming, etc..
 	bool subtractChannelMean = true;		// if true, the frame mean of each channel will be subtracted before windowing
+	/*
+		Many analyses also need the one-sided power spectrum.
+		The type of spectrum is determined by the interpolationFactor:
+			interpolationFactor < 0 : no spectrum calculated
+			interpolationFactor = 0 : DFT power spectrum
+			interpolationFactor = 1 : FFT power spectrum: nfft1 = next power of 2
+		Larger interpolationFactors add even more zero's:
+			interpolationFactor = 2 : FFT power spectrum: nfft = 2 * nfft1
+			interpolationFactor = 4 : FFT power spectrum: nfft = 4 * nfft1
+	*/
+	integer interpolationFactor = 1;
+	integer numberOfFourierSamples;			// depends on interpolationFactor
+	autoVEC fourierSamples;					// size: numberOfFourierSamples
+	autoVEC fourierSamples_channel;			// size: numberOfFourierSamples; buffer for multi-channel sounds
+	autoNUMFourierTable fourierTable;		// size: numberOfFourierSamples;
+	integer numberOfFrequencies;			// numberOfFourierSamples / 2 + 1;
+	autoVEC onesidedPowerSpectrum;			// size: numberOfFrequencies
 
 private:
 	
-	void initCommon (kSound_windowShape windowShape, bool subtractFrameMean);
+	void initCommon (kSound_windowShape windowShape, bool subtractFrameMean, integer interpolationFactor);
+	
+	void soundFrameToPower_channelAveraged ();
 	
 public:
-	
 	/*
-		Calculate the output sampling from the input parameters,
-		this is the default case
-	*/
-	void init (constSound input, double effectiveAnalysisWidth, double timeStep,
-		kSound_windowShape windowShape, bool subtractChannelMean);
-	
-	/*
-		In special cases we need the sampling (x1, dx, nx) of the output Sampled:
+		In normal cases we need the sampling (x1, dx, nx) of the output Sampled:
 		like for the FormantPath.
 	*/
 	void init_fixedSampling (constSound input, mutableSampled output, double effectiveAnalysisWidth,
-		kSound_windowShape windowShape, bool subtractChannelMean);
+		kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
 	
-	Sound getFrame (integer iframe);
+	/*
+		For special cases the output sampling from the input parameters,
+	*/
+	void init (constSound input, double timeStep, double effectiveAnalysisWidth,
+		kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
+	
+	Sound getSoundFrame (integer iframe);
 	
 	VEC getMonoFrame (integer iframe);
+	
+	VEC getOneSidedPowerSpectrum (integer iframe);
+	
 };
 
-autoSoundFrames SoundFrames_create_fixedSampling (constSound input, mutableSampled output, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractChannelMean);
+autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, double effectiveAnalysisWidth,
+	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
 
-autoSoundFrames SoundFrames_createForToSampled (constSound input, double effectiveAnalysisWidth, double timeStep,
-	kSound_windowShape windowShape, bool subtractChannelMean);
+autoSoundFrames SoundFrames_create (constSound input, double timeStep, double effectiveAnalysisWidth,
+	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
 
 #if 0
 Thing_define (SoundFrameIntoSpectrum, SoundFrames) {

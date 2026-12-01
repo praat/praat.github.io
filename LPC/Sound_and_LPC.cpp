@@ -117,9 +117,11 @@ void Sound_into_LPC_auto (constSound me, mutableLPC outputLPC, double effectiveA
 
 	MelderThread_PARALLEL (outputLPC -> nx, thresholdNumberOfFramesPerThread) {
 		integer info;
-		autoVEC a = raw_VEC (order + 1), r = raw_VEC (order + 1), rc = raw_VEC (order + 1);
-		autoSoundFrames soundFrames = SoundFrames_create_fixedSampling (me, outputLPC, effectiveAnalysisWidth,
-				kSound_windowShape::GAUSSIAN_2, true);
+		autoVEC a = raw_VEC (order + 1);
+		autoVEC r = raw_VEC (order + 1);
+		autoVEC rc = raw_VEC (order + 1);
+		autoSoundFrames soundFrames = SoundFrames_create (me, outputLPC, effectiveAnalysisWidth,
+			kSound_windowShape::GAUSSIAN_2, true, -1);
 		MelderThread_FOR (iframe) {
 			const LPC_Frame lpcFrame = & outputLPC -> d_frames [iframe];
 			VEC soundFrame = soundFrames -> getMonoFrame (iframe);
@@ -229,8 +231,8 @@ void Sound_into_LPC_covar (constSound me, mutableLPC outputLPC, double effective
 	const integer thresholdNumberOfFramesPerThread = 40, order = outputLPC -> maxnCoefficients;
 
 	MelderThread_PARALLEL (outputLPC -> nx, thresholdNumberOfFramesPerThread) {
-		autoSoundFrames soundFrames = Thing_new (SoundFrames);
-		soundFrames -> init_fixedSampling (me, outputLPC, effectiveAnalysisWidth, kSound_windowShape::GAUSSIAN_2, true);
+		autoSoundFrames soundFrames = SoundFrames_create (me, outputLPC, effectiveAnalysisWidth,
+			kSound_windowShape::GAUSSIAN_2, true, -1);
 		integer info;
 		autoVEC a = raw_VEC (order + 1);
 		autoVEC b = raw_VEC (order * (order + 1) / 2);
@@ -343,8 +345,8 @@ void Sound_into_LPC_burg (constSound me, mutableLPC outputLPC, double effectiveA
 	const integer thresholdNumberOfFramesPerThread = 40, order = outputLPC -> maxnCoefficients;
 
 	MelderThread_PARALLEL (outputLPC -> nx, thresholdNumberOfFramesPerThread) {
-		autoSoundFrames soundFrames = SoundFrames_create_fixedSampling (me, outputLPC, effectiveAnalysisWidth,
-			kSound_windowShape::GAUSSIAN_2, true);
+		autoSoundFrames soundFrames = SoundFrames_create (me, outputLPC, effectiveAnalysisWidth,
+			kSound_windowShape::GAUSSIAN_2, true, -1);
 		integer info;
 		autoVEC aa = raw_VEC (order);
 		autoVEC b1 = raw_VEC (soundFrames -> soundFrameSize);
@@ -519,8 +521,8 @@ void Sound_into_LPC_marple (constSound me, mutableLPC outputLPC, double effectiv
 
 	MelderThread_PARALLEL (outputLPC -> nx, thresholdNumberOfFramesPerThread) {
 		integer info;
-		autoSoundFrames soundFrames = SoundFrames_create_fixedSampling (me, outputLPC, effectiveAnalysisWidth,
-				kSound_windowShape::GAUSSIAN_2, true);
+		autoSoundFrames soundFrames = SoundFrames_create (me, outputLPC, effectiveAnalysisWidth,
+				kSound_windowShape::GAUSSIAN_2, true, -1);
 		autoVEC c = raw_VEC (order + 1);
 		autoVEC d = raw_VEC (order + 1);
 		autoVEC r = raw_VEC (order + 1);
@@ -532,13 +534,13 @@ void Sound_into_LPC_marple (constSound me, mutableLPC outputLPC, double effectiv
 	} MelderThread_ENDPARALLEL
 }
 
-autoLPC Sound_to_LPC_marple (constSound me, int predictionOrder, double effectiveAnalysisWidth, double dt, 
+autoLPC Sound_to_LPC_marple (constSound me, int predictionOrder, double effectiveAnalysisWidth, double dt,
 	double preEmphasisFrequency, double tol1, double tol2)
 {
 	try {
 		autoSound inputSound;
 		autoLPC outputLPC;
-		Sound_to_LPC_common_e (me, predictionOrder, effectiveAnalysisWidth, dt,	preEmphasisFrequency, inputSound, outputLPC);
+		Sound_to_LPC_common_e (me, predictionOrder, effectiveAnalysisWidth, dt, preEmphasisFrequency, inputSound, outputLPC);
 		Sound_into_LPC_marple (inputSound.get(), outputLPC.get(), effectiveAnalysisWidth, tol1, tol2);
 		return outputLPC;
 	} catch (MelderError) {
@@ -725,8 +727,8 @@ void LPC_and_Sound_into_LPC_robust (constLPC inputLPC, constSound inputSound, mu
 	const integer thresholdNumberOfFramesPerThread = 40, order = outputLPC -> maxnCoefficients;
 
 	MelderThread_PARALLEL (outputLPC -> nx, thresholdNumberOfFramesPerThread) {
-		autoSoundFrames soundFrames = SoundFrames_create_fixedSampling (inputSound, outputLPC, effectiveAnalysisWidth,
-				kSound_windowShape::GAUSSIAN_2, true);
+		autoSoundFrames soundFrames = SoundFrames_create (inputSound, outputLPC, effectiveAnalysisWidth,
+				kSound_windowShape::GAUSSIAN_2, true, -1);
 		integer info;
 		autoRobustLPCWorkspace ws = RobustLPCWorkspace_create (inputLPC, inputSound, outputLPC,
 				effectiveAnalysisWidth, kSound_windowShape::GAUSSIAN_2, k_stdev, itermax, tol, wantlocation);
