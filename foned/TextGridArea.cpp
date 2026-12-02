@@ -1409,6 +1409,41 @@ static void CONVERT_DATA_TO_ONE__ExtractSelectedTextGrid_timeFromZero (TextGridA
 
 #pragma mark - TextGridArea Interval menu
 
+// UI to ask whether to retry alignment with a shorter minimum sounding duration
+static bool confirmAlignmentRetry(GuiWindow parent) {
+	constexpr int width = 460, messageHeight = 4 * Gui_LABEL_HEIGHT, buttonWidth = 110;
+	int buttonHeight = Gui_PUSHBUTTON_HEIGHT;
+	int height = Gui_TOP_DIALOG_SPACING + messageHeight + Gui_VERTICAL_DIALOG_SPACING_SAME +
+			buttonHeight + Gui_BOTTOM_DIALOG_SPACING;
+	double screenX = 0, screenY = 0, screenWidth = width, screenHeight = height;
+	Gui_getWindowPositioningBounds(&screenX, &screenY, &screenWidth, &screenHeight);
+	GuiDialog dialog = GuiDialog_create(parent,
+			int(screenX + (screenWidth - width) / 2),
+			int(screenY + (screenHeight - height) / 2), width, height,
+			U"Align interval", nullptr, nullptr, GuiDialog_Modality::BLOCKING);
+
+	GuiLabel_createShown(dialog, Gui_LEFT_DIALOG_SPACING, -Gui_RIGHT_DIALOG_SPACING,
+			Gui_TOP_DIALOG_SPACING, Gui_TOP_DIALOG_SPACING + messageHeight,
+			U"The selected interval was treated as silence.\n\n"
+			U"Try again with the minimum sounding duration lowered from 100 ms to 20 ms?",
+			GuiLabel_MULTILINE);
+
+	int retryLeft = -Gui_RIGHT_DIALOG_SPACING - buttonWidth;
+	int cancelLeft = retryLeft - Gui_HORIZONTAL_DIALOG_SPACING - buttonWidth;
+	int buttonBottom = -Gui_BOTTOM_DIALOG_SPACING;
+	GuiButton_createShown(dialog, cancelLeft, cancelLeft + buttonWidth, buttonBottom - buttonHeight, buttonBottom,
+			U"Cancel", nullptr, nullptr, GuiButton_CANCEL);
+	GuiButton_createShown(dialog, retryLeft, retryLeft + buttonWidth, buttonBottom - buttonHeight, buttonBottom,
+			U"Try again", nullptr, nullptr, GuiButton_DEFAULT);
+
+	GuiThing_show(dialog);
+	bool retry = GuiDialog_run(dialog) == 2;
+	GuiThing_hide(dialog);
+	GuiObject_destroy(dialog -> d_widget);
+
+	return retry;
+}
+
 static void menu_cb_AlignInterval (TextGridArea me, EDITOR_ARGS) {
 	checkTierSelection (me, U"align words");
 	const AnyTier tier = static_cast <AnyTier> (my textGrid() -> tiers->at [my selectedTier]);
@@ -1422,8 +1457,24 @@ static void menu_cb_AlignInterval (TextGridArea me, EDITOR_ARGS) {
 	{// scope
 		const autoMelderProgressOff noprogress;
 		FunctionArea_save (me, U"Align interval");
-		TextGrid_anySound_alignInterval (my textGrid(), my borrowedSoundArea -> soundOrLongSound(), my selectedTier, intervalNumber,
-				my instancePref_align_language(), my instancePref_align_includeWords(), my instancePref_align_includePhonemes());
+		try { // attempt to align per usual
+			TextGrid_anySound_alignInterval (my textGrid(), my borrowedSoundArea -> soundOrLongSound(), my selectedTier, intervalNumber,
+					my instancePref_align_language(), my instancePref_align_includeWords(), my instancePref_align_includePhonemes());
+		} catch (MelderError) { // suggest retry if trimming the recording leaves no audio
+			bool canOfferRetry = !optionalInterpreter &&
+					Melder_hasError(U"The selected interval was treated as silence.");
+			if (canOfferRetry) {
+				Melder_clearError(); // retry prompt replaces the first error
+				if (confirmAlignmentRetry(my functionEditor() -> windowForm))
+					TextGrid_anySound_alignInterval(my textGrid(), my borrowedSoundArea -> soundOrLongSound(), my selectedTier, intervalNumber,
+							my instancePref_align_language(), my instancePref_align_includeWords(), my instancePref_align_includePhonemes(),
+							true);
+				else
+					return;
+			} else {
+				throw;
+			}
+		}
 	}
 	FunctionArea_broadcastDataChanged (me);
 }
