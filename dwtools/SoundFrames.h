@@ -58,12 +58,12 @@ Thing_define (SoundFrames, Thing) {
 	/*
 		Many analyses also need the one-sided power spectrum.
 		The type of spectrum is determined by the interpolationFactor:
-			interpolationFactor < 0 : no spectrum calculated
+			interpolationFactor < 0 : no spectrum needed
 			interpolationFactor = 0 : DFT power spectrum
 			interpolationFactor = 1 : FFT power spectrum: nfft1 = next power of 2
 		Larger interpolationFactors add even more zero's:
-			interpolationFactor = 2 : FFT power spectrum: nfft = 2 * nfft1
-			interpolationFactor = 4 : FFT power spectrum: nfft = 4 * nfft1
+			interpolationFactor = 2 : FFT power spectrum: nfft2 = 2 * nfft1
+			interpolationFactor = 4 : FFT power spectrum: nfft3 = 4 * nfft1
 	*/
 	integer interpolationFactor = 1;
 	integer numberOfFourierSamples;			// depends on interpolationFactor
@@ -95,7 +95,7 @@ public:
 	
 	Sound getSoundFrame (integer iframe);
 	
-	VEC getMonoFrame (integer iframe);
+	VEC getMonoSoundFrame (integer iframe);
 	
 	VEC getOneSidedPowerSpectrum (integer iframe);
 	

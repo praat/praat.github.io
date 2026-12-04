@@ -57,7 +57,7 @@ void structSoundFrames :: initCommon (kSound_windowShape windowShape, bool subtr
 		return;
 	Melder_require (interpolationFactor == 0 || interpolationFactor == 1 || interpolationFactor == 2 || interpolationFactor == 4,
 		U"Interpolation factor should be one of 0, 1, 2, 4.");
-	our numberOfFourierSamples = our frameAsSound -> nx;
+	our numberOfFourierSamples = soundFrameSize;
 	if (our interpolationFactor > 0) {
 		our numberOfFourierSamples = Melder_iroundUpToPowerOfTwo (numberOfFourierSamples);
 		our numberOfFourierSamples *= interpolationFactor;
@@ -118,7 +118,7 @@ Sound structSoundFrames :: getSoundFrame (integer iframe) {
 	return frameAsSound.get();
 }
 
-VEC structSoundFrames :: getMonoFrame (integer iframe) {
+VEC structSoundFrames :: getMonoSoundFrame (integer iframe) {
 	getSoundFrame (iframe);
 	for (integer i = 1; i <= soundFrameSize; i ++)
 		soundFrame [i] = Sampled_getValueAtSample (frameAsSound.get(), i, 0, 0); // average channels
@@ -137,13 +137,12 @@ autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, dou
 	}
 }
 
-autoSoundFrames SoundFrames_create (constSound input, double effectiveAnalysisWidth,
-	double timeStep, kSound_windowShape windowShape,
-	bool subtractFrameChannelMean)
+autoSoundFrames SoundFrames_create (constSound input, double timeStep, double effectiveAnalysisWidth,
+	kSound_windowShape windowShape, bool subtractFrameChannelMean)
 {
 	try {
 		autoSoundFrames me = Thing_new (SoundFrames);
-		my init (input, effectiveAnalysisWidth, timeStep, windowShape, subtractFrameChannelMean, -1);
+		my init (input, timeStep, effectiveAnalysisWidth, windowShape, subtractFrameChannelMean, -1);
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"SoundFrames could not be created.");
