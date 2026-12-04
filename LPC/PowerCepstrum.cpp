@@ -1,6 +1,6 @@
 /* PowerCepstrum.cpp
  *
- * Copyright (C) 2012-2025 David Weenink
+ * Copyright (C) 2012-2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,6 +24,15 @@ Thing_implement (PowerCepstrum, Cepstrum, 2);   // derives from Matrix; therefor
 
 Thing_implement (PowerCepstrumWorkspace, Thing, 0);
 
+static kCepstrum_CPPcompatibility theCPPcompatibility = kCepstrum_CPPcompatibility :: CURRENT;
+
+void PowerCepstrum_CPPcompatibilitySettings (kCepstrum_CPPcompatibility compatibility) {
+	theCPPcompatibility = compatibility;
+}
+
+kCepstrum_CPPcompatibility PowerCepstrum_getCPPcompatibility () {
+	return theCPPcompatibility;
+}
 
 static inline bool greaterThanOrEqual (double x, double y) {
 	// x >= y means !(x < y) 
@@ -98,7 +107,10 @@ static void Vector_getMaximumAndX_twoSideApproach (constVector me, double xmin, 
 }
 
 void structPowerCepstrumWorkspace :: getSlopeAndIntercept () {
-	SlopeSelector_getSlopeAndIntercept (slopeSelector.get(), slope, intercept, method);
+	if (fitMethod == kCepstrum_trendFit::ROBUST_THEIL_INCOMPLETE)
+		NUMlineFit (x.get(), y.get(), & slope, & intercept, 2);
+	else
+		SlopeSelector_getSlopeAndIntercept (slopeSelector.get(), slope, intercept, method);
 	slopeKnown = true;
 }
 
@@ -113,13 +125,14 @@ double structPowerCepstrumWorkspace :: getTrend (double quefrency) {
 void structPowerCepstrumWorkspace :: subtractTrend () {
 	if (! slopeKnown)
 		getSlopeAndIntercept ();
+	const bool approximateFirstBin = ( compatibleWith6048 || trendLineType == kCepstrum_trendType::EXPONENTIAL_DECAY); // 6.0.48: always 0.5*dx
 	for (integer j = 1; j <= powerCepstrum -> nx; j ++) {
 		/*
 			For the exponential decay function, y = slope*log(quefrency)+intercept, the PowerCepstrum's first quefrency
 			value (at x1) has quefrency == 0 and therefore value y(0) is not defined. As an approximation for y(0) 
 			we use y(0.5*dx). This is no problem because the value at quefrency == 0 is not relevant.
 		*/
-		const double quefrency = ( j == 1 && trendLineType == kCepstrum_trendType::EXPONENTIAL_DECAY ? 0.5 * powerCepstrum -> dx : (j - 1) * powerCepstrum -> dx );
+		const double quefrency = ( j == 1 && approximateFirstBin ? 0.5 * powerCepstrum -> dx : (j - 1) * powerCepstrum -> dx );
 		const double db_background = getTrend (quefrency);
 		const double db_cepstrum = powerCepstrum -> v_getValueAtSample (j, 1, 1);
 		const double diff = Melder_clippedLeft (0.0, db_cepstrum - db_background);
@@ -144,6 +157,11 @@ void structPowerCepstrumWorkspace :: newData (constPowerCepstrum thee) {
 
 void structPowerCepstrumWorkspace :: getPeakAndPosition () {
 	Matrix thee = asdBs.get();
+	if (compatibleWith6048) {
+		Vector_getMaximumAndX ((Vector) thee, qminPeakSearch, qmaxPeakSearch, 1, peakInterpolationType, & peakdB, & peakQuefrency);
+		peakKnown = true;
+		return;
+	}
 	double peakdBR, peakQuefrencyR;
 	Vector_getMaximumAndX_twoSideApproach ((Vector) thee, qminPeakSearch, qmaxPeakSearch,
 			1, peakInterpolationType, false, & peakdB, & peakQuefrency);
@@ -256,20 +274,25 @@ double structPowerCepstrum :: v_getValueAtSample (integer isamp, integer row, in
 }
 
 void structPowerCepstrumWorkspace :: initWorkspace (constPowerCepstrum me, double qminFit, double qmaxFit,
-	kCepstrum_trendType trendLineType, kCepstrum_trendFit method) 
+	kCepstrum_trendType trendLineType, kCepstrum_trendFit fitMethod)
 {
 	powerCepstrum = me;
 	Function_unidirectionalAutowindow (powerCepstrum, & qminFit, & qmaxFit);
 	Melder_require (qminFit >= powerCepstrum -> xmin && qmaxFit <= powerCepstrum -> xmax,
 		U"Your quefrency range is outside the domain.");
 	(void) Matrix_getWindowSamplesX (powerCepstrum, qminFit, qmaxFit, & imin, & imax);
-	Melder_clipLeft (2_integer, & imin); // never use q=0 in fitting
+	our compatibleWith6048 = ( PowerCepstrum_getCPPcompatibility () == kCepstrum_CPPcompatibility::PRAAT_6_0_48 );
+	/*
+		log (0) is undefined, so q = 0 is never used for an exponential decay.
+		6.0.48 (Cepstrum.cpp:225) did use q = 0 for a straight line if the range started at 0 (e.g. "0.001 to 0 (= end)").
+	*/
+	if (! compatibleWith6048 || trendLineType == kCepstrum_trendType::EXPONENTIAL_DECAY)
+		Melder_clipLeft (2_integer, & imin);
 	numberOfPoints = imax - imin + 1;
 	Melder_require (numberOfPoints > 2,
 		U"Not enough points in the selection.");
 	our trendLineType = trendLineType;
-	our method = ( method == kCepstrum_trendFit::LEAST_SQUARES ? kSlopeSelector_method::LEAST_SQUARES :
-		(method == kCepstrum_trendFit::ROBUST_SLOW ? kSlopeSelector_method::THEILSEN : kSlopeSelector_method::SIEGEL));
+	our fitMethod = fitMethod;
 	x = raw_VEC (numberOfPoints);
 	y = raw_VEC (numberOfPoints);
 	asdBs = Matrix_create (powerCepstrum -> xmin, powerCepstrum -> xmax, powerCepstrum -> nx, powerCepstrum -> dx, powerCepstrum -> x1,
@@ -298,7 +321,6 @@ autoPowerCepstrumWorkspace PowerCepstrumWorkspace_create (constPowerCepstrum pow
 	} catch (MelderError) {
 		Melder_throw (U"Cannot create PowerCepstrumWorkspace.");
 	}
-	
 }
 
 autoPowerCepstrum PowerCepstrum_create (double qmax, integer nq) {
@@ -501,11 +523,11 @@ void PowerCepstrum_getMaximumAndQuefrency_q (PowerCepstrum me, double qminPeakSe
 		kVector_peakInterpolation :: CUBIC : kVector_peakInterpolation :: NONE)
 	);
 	Function_intersectRangeWithDomain (me, & qminPeakSearch,  & qmaxPeakSearch);
-	autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, qminPeakSearch, qmaxPeakSearch, kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_FAST);
+	autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, qminPeakSearch, qmaxPeakSearch, kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_THEIL_COMPLETE);
 	workspace -> initPeakSearchPart (qminPeakSearch, qmaxPeakSearch, interpolation);
 	workspace -> getPeakAndPosition ();
 	peakdB = workspace -> peakdB;
-	quefrency = workspace -> peakQuefrency;	
+	quefrency = workspace -> peakQuefrency;
 }
 
 //TODO
@@ -515,7 +537,7 @@ void PowerCepstrum_getMaximumAndQuefrency_pitch (PowerCepstrum me, double pitchF
 	const double qminPeakSearch = 1.0 / pitchCeiling;
 	const double qmaxPeakSearch = std::min (my xmax, 1.0 / pitchFloor);
 	
-	autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, qminPeakSearch, qmaxPeakSearch, kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_FAST);
+	autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, qminPeakSearch, qmaxPeakSearch, kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_THEIL_COMPLETE);
 	workspace -> initPeakSearchPart (qminPeakSearch, qmaxPeakSearch, peakInterpolationType);
 	workspace -> getPeakAndPosition ();
 	peakdB = workspace -> peakdB;
@@ -527,7 +549,7 @@ autoTable PowerCepstrum_tabulateRhamonics (PowerCepstrum me, double pitchFloor, 
 		const double qminPeakSearch = 1.0 / pitchCeiling;
 		const double qmaxPeakSearch = std::min (my xmax, 1.0 / pitchFloor);
 		autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, qminPeakSearch, qmaxPeakSearch,
-				kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_FAST);
+				kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_THEIL_COMPLETE);
 
 		workspace -> initPeakSearchPart (qminPeakSearch, qmaxPeakSearch, peakInterpolationType);
 		workspace -> getRhamonicPeaks (qminPeakSearch, qmaxPeakSearch);
@@ -550,7 +572,7 @@ static autoMAT PowerCepstrum_getRhamonicsPower (PowerCepstrum me, double pitchFl
 		const double qminPeakSearch = 1.0 /pitchCeiling;
 		const double qmaxPeakSearch = std::min (my xmax, 1.0 / pitchFloor);
 		autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, qminPeakSearch, qmaxPeakSearch,
-				kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_FAST);
+				kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_THEIL_COMPLETE);
 		workspace -> initPeakSearchPart (qminPeakSearch, qmaxPeakSearch, kVector_peakInterpolation :: CUBIC);
 		workspace -> getRhamonicsPower (qminPeakSearch, qmaxPeakSearch, f0fractionalWidth);
 		autoMAT result = copy_MAT (workspace -> rhamonics.get());
@@ -564,18 +586,33 @@ double PowerCepstrum_getRNR (PowerCepstrum me, double pitchFloor, double pitchCe
 	const double qminPeakSearch = 1.0 /pitchCeiling;
 	const double qmaxPeakSearch = std::min (my xmax, 1.0 / pitchFloor);
 	autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me,qminPeakSearch, qmaxPeakSearch,
-			kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_FAST);
+			kCepstrum_trendType::LINEAR, kCepstrum_trendFit::ROBUST_THEIL_COMPLETE);
 	workspace -> initPeakSearchPart (qminPeakSearch, qmaxPeakSearch, kVector_peakInterpolation :: CUBIC);
 	const double rnr = workspace -> getRNR (qminPeakSearch, qmaxPeakSearch, f0fractionalWidth);
 	return rnr;
 }
 
 double PowerCepstrum_getPeakProminence_hillenbrand (PowerCepstrum me, double pitchFloor, double pitchCeiling, double& qpeak) {
+	if (PowerCepstrum_getCPPcompatibility () == kCepstrum_CPPcompatibility::PRAAT_6_0_48) {
+		/*
+			6.0.48 (Cepstrum.cpp:391-399): least-squares straight line over the whole domain,
+			subtract it (negative values become 0 dB), then the uninterpolated maximum of the residual.
+		*/
+		autoPowerCepstrum thee = Data_copy (me);
+		autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (thee.get(), 0.001, 0.0,
+			kCepstrum_trendType::LINEAR, kCepstrum_trendFit::LEAST_SQUARES);
+		workspace -> subtractTrend ();
+		workspace -> todBs ();
+		workspace -> initPeakSearchPart (1.0 / pitchCeiling, 1.0 / pitchFloor, kVector_peakInterpolation::NONE);
+		workspace -> getPeakAndPosition ();
+		qpeak = workspace -> peakQuefrency;
+		return workspace -> peakdB;
+	}
 	autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, 0.001, my xmax, kCepstrum_trendType::LINEAR,
 			kCepstrum_trendFit::LEAST_SQUARES);
 	const double qminPeakSearch = 1.0 /pitchCeiling;
 	const double qmaxPeakSearch = std::min (my xmax, 1.0 / pitchFloor);
-	workspace -> initPeakSearchPart (qminPeakSearch,qmaxPeakSearch, kVector_peakInterpolation :: NONE);
+	workspace -> initPeakSearchPart (qminPeakSearch,qmaxPeakSearch, kVector_peakInterpolation::NONE);
 	workspace -> getCPP ();
 	qpeak = workspace -> peakQuefrency;
 	return workspace -> cpp;

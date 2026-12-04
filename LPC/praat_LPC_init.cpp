@@ -66,6 +66,16 @@ DIRECT (HELP__CPP_help) {
 	HELP (U"CPP")
 }
 
+FORM (PREFS__PowerCepstrum_CPPcompatibilitySettings, U"CPP compatibility settings", nullptr) {
+	OPTIONMENU_ENUM (kCepstrum_CPPcompatibility, compatibility, U"Compatible with", kCepstrum_CPPcompatibility::DEFAULT)
+OK
+	SET_ENUM (compatibility, kCepstrum_CPPcompatibility, PowerCepstrum_getCPPcompatibility ())
+DO
+	PREFS
+		PowerCepstrum_CPPcompatibilitySettings (compatibility);
+	PREFS_END
+}
+
 FORM (GRAPHICS_EACH__CPP_draw, U"CPP: Draw", U"") {
 	REAL (tmin, U"left Time range (s)", U"0.0")
 	REAL (tmax, U"right Time range (s)", U"0.0 (=all)")
@@ -1963,8 +1973,11 @@ void praat_uvafon_LPC_init () {
 	
 	praat_addAction1 (classPowerCepstrum, 0, U"PowerCepstrum help", nullptr, 0, 
 			HELP__PowerCepstrum_help);
+	
 	praat_addAction1 (classPowerCepstrum, 0, U"Draw...", nullptr, 0, 
 			GRAPHICS_EACH__PowerCepstrum_draw);
+	praat_addMenuCommand (U"Objects", U"Settings", U"CPP compatibility settings...", U"Sound playing settings...", GuiMenu_HIDDEN,
++			PREFS__PowerCepstrum_CPPcompatibilitySettings);
 	praat_addAction1 (classPowerCepstrum, 0, U"Draw trend line... || Draw tilt line...",
 			nullptr, 0, GRAPHICS_EACH__PowerCepstrum_drawTrendLine);   // alternative GuiMenu_DEPRECATED_2019
 	praat_addAction1 (classCepstrum, 0, U"Draw (linear)...", nullptr, GuiMenu_HIDDEN,

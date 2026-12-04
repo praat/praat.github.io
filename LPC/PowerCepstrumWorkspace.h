@@ -2,7 +2,7 @@
 #define _PowerCepstrumWorkspace_h_
 /* PowerCepstrumWorkspace_def.h
  *
- * Copyright (C) 2025 David Weenink
+ * Copyright (C) 2025-2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,9 +32,10 @@ Thing_define (PowerCepstrumWorkspace, Thing) {
 	autoVEC x, y; 				// numberOfPoints (in dB's)
 	autoMatrix asdBs;			// for peak detection
 	autoSlopeSelector slopeSelector;
-	bool slopeKnown = false, peakKnown = false, trendSubtracted = false;
+	bool slopeKnown = false, peakKnown = false, trendSubtracted = false, compatibleWith6048 = false;
 	kSlopeSelector_method method;
 	kCepstrum_trendType trendLineType;
+	kCepstrum_trendFit fitMethod;
 	kVector_peakInterpolation peakInterpolationType = kVector_peakInterpolation :: PARABOLIC;
 	double qminPeakSearch, qmaxPeakSearch; // peak in [pitchFloor, pitchCeiling]
 	double slope, intercept;
@@ -44,7 +45,7 @@ Thing_define (PowerCepstrumWorkspace, Thing) {
 	integer maximumNumberOfRhamonics, numberOfRhamonics;
 	autoMAT rhamonics; 			// maximumNumberOfRhamonics x 5: power, q1, q, q2, amplitude
 	
-	void initWorkspace (constPowerCepstrum me, double qminFit, double qmaxFit, kCepstrum_trendType trendLineType, kCepstrum_trendFit method);
+	void initWorkspace (constPowerCepstrum me, double qminFit, double qmaxFit, kCepstrum_trendType trendLineType, kCepstrum_trendFit fitMethod);
 	
 	void initPeakSearchPart (double qminPeakSearch,	double qmaxPeakSearch, kVector_peakInterpolation peakInterpolationType);
 	
@@ -78,19 +79,5 @@ Thing_define (PowerCepstrumWorkspace, Thing) {
 
 autoPowerCepstrumWorkspace PowerCepstrumWorkspace_create (constPowerCepstrum thee, double qminFit, double qmaxFit,
 	kCepstrum_trendType trendLineType, kCepstrum_trendFit method);
-
-/*void PowerCepstrum_initWorkspace (PowerCepstrum me, double qminFit, double qmaxFit,
-	kCepstrum_trendType trendLineType, kCepstrum_trendFit method);
-
-
-void PowerCepstrumWorkspace_init (mutablePowerCepstrumWorkspace me, constPowerCepstrum thee, double qminFit, double qmaxFit,
-	kCepstrum_trendType trendLineType, kCepstrum_trendFit method);
-
-autoPowerCepstrumWorkspace PowerCepstrumWorkspace_create (constPowerCepstrum thee, double qminFit, double qmaxFit,
-	kCepstrum_trendType trendLineType, kCepstrum_trendFit method);
-
-void PowerCepstrumWorkspace_initPeakSearchPart (mutablePowerCepstrumWorkspace me, double qminPeakSearch,
-	double qmaxPeakSearch, kVector_peakInterpolation peakInterpolationType);
-*/
 
 #endif /* PowerCepstrumWorkspace_h_ */

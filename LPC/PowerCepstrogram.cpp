@@ -383,7 +383,7 @@ static autoPowerCepstrogram PowerCepstrogram_smoothGaussian (PowerCepstrogram me
 }
 
 autoPowerCepstrogram PowerCepstrogram_smooth (PowerCepstrogram me, double timeAveragingWindow, double quefrencyAveragingWindow) {
-	if (Melder_debug == -4)
+	if (PowerCepstrum_getCPPcompatibility () == kCepstrum_CPPcompatibility::PRAAT_6_0_48)
 		return PowerCepstrogram_smoothRectangular_old (me, timeAveragingWindow, quefrencyAveragingWindow);
 	else if (Melder_debug == -5)
 		return PowerCepstrogram_smoothGaussian (me, timeAveragingWindow, quefrencyAveragingWindow);

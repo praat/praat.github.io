@@ -124,7 +124,7 @@ void Sound_into_LPC_auto (constSound me, mutableLPC outputLPC, double effectiveA
 			kSound_windowShape::GAUSSIAN_2, true, -1);
 		MelderThread_FOR (iframe) {
 			const LPC_Frame lpcFrame = & outputLPC -> d_frames [iframe];
-			VEC soundFrame = soundFrames -> getMonoFrame (iframe);
+			VEC soundFrame = soundFrames -> getMonoSoundFrame (iframe);
 			soundFrameIntoLPCFrame_auto (soundFrame, lpcFrame, a.get(), r.get(), rc.get(), info);
 		}
 	} MelderThread_ENDPARALLEL
@@ -241,7 +241,7 @@ void Sound_into_LPC_covar (constSound me, mutableLPC outputLPC, double effective
 		autoVEC cc = raw_VEC (order + 1);
 		MelderThread_FOR (iframe) {
 			const LPC_Frame lpcFrame = & outputLPC -> d_frames [iframe];
-			VEC soundFrame = soundFrames -> getMonoFrame (iframe);
+			VEC soundFrame = soundFrames -> getMonoSoundFrame (iframe);
 			soundFrameIntoLPCFrame_covar (soundFrame, lpcFrame, a.get(), b.get(), grc.get(),
 					beta.get(), cc.get(), info);
 		}
@@ -353,7 +353,7 @@ void Sound_into_LPC_burg (constSound me, mutableLPC outputLPC, double effectiveA
 		autoVEC b2 = raw_VEC (soundFrames -> soundFrameSize);
 		MelderThread_FOR (iframe) {
 			const LPC_Frame lpcFrame = & outputLPC -> d_frames [iframe];
-			VEC soundFrame = soundFrames -> getMonoFrame (iframe);
+			VEC soundFrame = soundFrames -> getMonoSoundFrame (iframe);
 			soundFrameIntoLPCFrame_burg (soundFrame, lpcFrame, b1.get(), b2.get(), aa.get(), info);
 		}
 	} MelderThread_ENDPARALLEL
@@ -528,7 +528,7 @@ void Sound_into_LPC_marple (constSound me, mutableLPC outputLPC, double effectiv
 		autoVEC r = raw_VEC (order + 1);
 		MelderThread_FOR (iframe) {
 			const LPC_Frame lpcFrame = & outputLPC -> d_frames [iframe];
-			VEC soundFrame = soundFrames -> getMonoFrame (iframe);
+			VEC soundFrame = soundFrames -> getMonoSoundFrame (iframe);
 			soundFrameIntoLPCFrame_marple (soundFrame, lpcFrame, c.get(), d.get(), r.get(), tol1, tol2, info);
 		}
 	} MelderThread_ENDPARALLEL
@@ -735,7 +735,7 @@ void LPC_and_Sound_into_LPC_robust (constLPC inputLPC, constSound inputSound, mu
 		MelderThread_FOR (iframe) {
 			const LPC_Frame outputLPCFrame = & outputLPC -> d_frames [iframe];
 			const LPC_Frame inputLPCFrame  = & inputLPC  -> d_frames [iframe];
-			VEC soundFrame = soundFrames -> getMonoFrame (iframe);
+			VEC soundFrame = soundFrames -> getMonoSoundFrame (iframe);
 			soundFrameAndLPCFrameIntoLPCFrame (soundFrame, inputLPCFrame, outputLPCFrame, ws.get(), info);
 		}
 	} MelderThread_ENDPARALLEL
@@ -759,7 +759,6 @@ autoLPC LPC_and_Sound_to_LPC_robust (constLPC inputLPC, constSound inputSound, d
 }
 
 /*********************** Robust method (Sound) ******************************************************/
-
 
 void Sound_into_LPC_robust (constSound inputSound, mutableLPC outputLPC, double effectiveAnalysisWidth, double k_stdev, integer itermax, double tol, bool wantlocation)
 {
