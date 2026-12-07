@@ -29,8 +29,8 @@ enums_end (kCepstrum_trendType, 2, LINEAR)
 
 /*
 	Repair the CPP mess:
-	"Robust" means Theil's incomplete method, as in Praat 6.0.48 up to 6.4.38 (NUMlineFit method 2).
-	"Robust slow" is the complete Theil-Sen method, as before.
+	"Robust" again means Theil's incomplete method, as in Praat 6.0.48 up to 6.4.38 (NUMlineFit method 2).
+	"Robust slow" is the complete Theil method, as before.
 	Siegel's repeated medians ("Robust" in 6.4.39 - 7.0.x) gets its own name.
 */
 enums_begin (kCepstrum_trendFit, 1)
