@@ -212,6 +212,35 @@ autoCPP PowerCepstrogram_to_CPP (PowerCepstrogram me, double pitchFloor, double 
 	}
 }
 
+autoTable PowerCepstrogram_to_Table_peakProminence (PowerCepstrogram me, double pitchFloor,
+	double pitchCeiling, double deltaF0, kVector_peakInterpolation peakInterpolationType,
+	double qminFit, double qmaxFit, kCepstrum_trendType lineType, kCepstrum_trendFit fitMethod)
+{
+	/*
+		The table of 6.0.48's "To Table (peak prominence)..." (Cepstrogram.cpp:158-177).
+	*/
+	try {
+		static const conststring32 colNames [] = { U"time", U"quefrency", U"cpp", U"f0", U"rnr"};
+		autoTable thee = Table_createWithColumnNames (my nx, ARRAY_TO_STRVEC (colNames));
+		autoPowerCepstrum him = PowerCepstrum_create (my ymax, my ny);
+		for (integer iframe = 1; iframe <= my nx; iframe ++) {
+			his z.row (1)  <<=  my z.column (iframe);
+			double qpeak;
+			const double cpp = PowerCepstrum_getPeakProminence (him.get(), pitchFloor, pitchCeiling,
+				peakInterpolationType, qminFit, qmaxFit, lineType, fitMethod, qpeak);
+			const double rnr = PowerCepstrum_getRNR (him.get(), pitchFloor, pitchCeiling, deltaF0);
+			Table_setNumericValue (thee.get(), iframe, 1, Sampled_indexToX (me, iframe));
+			Table_setNumericValue (thee.get(), iframe, 2, qpeak);
+			Table_setNumericValue (thee.get(), iframe, 3, cpp);
+			Table_setNumericValue (thee.get(), iframe, 4, 1.0 / qpeak);
+			Table_setNumericValue (thee.get(), iframe, 5, rnr);
+		}
+		return thee;
+	} catch (MelderError) {
+		Melder_throw (me, U": no Table with peak prominences created.");
+	}
+}
+
 autoTable PowerCepstrogram_to_Table_CPP (PowerCepstrogram me, bool includeFrameNumber, bool includeTime,
 	integer numberOfTimeDecimals, integer numberOfCPPdecimals, bool includePeakQuefrency, integer numberOfQuefrencyDecimals,
 	double pitchFloor, double pitchCeiling, double deltaF0, kVector_peakInterpolation peakInterpolationType, double qminFit, double qmaxFit, kCepstrum_trendType lineType, kCepstrum_trendFit fitMethod) {

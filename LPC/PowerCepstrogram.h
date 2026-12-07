@@ -74,7 +74,16 @@ autoTable PowerCepstrogram_to_Table_CPPvalues (PowerCepstrogram me, double pitch
 	double deltaF0, kVector_peakInterpolation peakInterpolationType, double qstartFit, double qendFit,
 	kCepstrum_trendType lineType, kCepstrum_trendFit fitMethod);
 
+/*
+	The following Table is only for 6.0.48 compatibility:
+	To Table (peak prominence)": columns time quefrency cpp f0 rnr
+*/
+autoTable PowerCepstrogram_to_Table_peakProminence (PowerCepstrogram me, double pitchFloor,
+	double pitchCeiling, double deltaF0, kVector_peakInterpolation peakInterpolationType,
+	double qminFit, double qmaxFit, kCepstrum_trendType lineType, kCepstrum_trendFit fitMethod);
+
 autoPowerCepstrum PowerCepstrogram_to_PowerCepstrum_slice (PowerCepstrogram me, double time);
+
 
 autoPowerCepstrogram PowerCepstrogram_subtractTrend (constPowerCepstrogram me, double qstartFit, double qendFit,
 	kCepstrum_trendType lineType, kCepstrum_trendFit fitMethod);

@@ -32,7 +32,8 @@ Thing_define (PowerCepstrumWorkspace, Thing) {
 	autoVEC x, y; 				// numberOfPoints (in dB's)
 	autoMatrix asdBs;			// for peak detection
 	autoSlopeSelector slopeSelector;
-	bool slopeKnown = false, peakKnown = false, trendSubtracted = false, compatibleWith6048 = false;
+	bool slopeKnown = false, peakKnown = false, trendSubtracted = false;
+	bool compatibleWith6048 = false; // PowerCepstrum_getCompatibility () == PRAAT_6_0_48 at creation
 	kSlopeSelector_method method;
 	kCepstrum_trendType trendLineType;
 	kCepstrum_trendFit fitMethod;

@@ -158,16 +158,20 @@ void structPowerCepstrumWorkspace :: newData (constPowerCepstrum thee) {
 void structPowerCepstrumWorkspace :: getPeakAndPosition () {
 	Matrix thee = asdBs.get();
 	if (compatibleWith6048) {
+		/*
+			6.0.48: One scan, exact comparisons, no flat-peak midpoint.
+		*/
 		Vector_getMaximumAndX ((Vector) thee, qminPeakSearch, qmaxPeakSearch, 1, peakInterpolationType, & peakdB, & peakQuefrency);
 		peakKnown = true;
 		return;
 	}
-	double peakdBR, peakQuefrencyR;
 	Vector_getMaximumAndX_twoSideApproach ((Vector) thee, qminPeakSearch, qmaxPeakSearch,
 			1, peakInterpolationType, false, & peakdB, & peakQuefrency);
+	const integer index = Sampled_xToIndex (thee, peakQuefrency);
+	double peakdBR, peakQuefrencyR;
 	Vector_getMaximumAndX_twoSideApproach ((Vector) thee, qminPeakSearch, qmaxPeakSearch,
-			1, peakInterpolationType, true, & peakdBR, & peakQuefrencyR);
-	const integer index = Sampled_xToIndex (thee, peakQuefrency), indexR = Sampled_xToIndex(thee, peakQuefrencyR);
+		1, peakInterpolationType, true, & peakdBR, & peakQuefrencyR);
+	const integer indexR = Sampled_xToIndex(thee, peakQuefrencyR);
 	if (index != indexR && (indexR - index) <= 5) {
 		double indexm = 0.5 * (index + indexR);
 		peakQuefrency = thy x1 + (indexm - 1) * thy dx;
@@ -283,7 +287,7 @@ void structPowerCepstrumWorkspace :: initWorkspace (constPowerCepstrum me, doubl
 	(void) Matrix_getWindowSamplesX (powerCepstrum, qminFit, qmaxFit, & imin, & imax);
 	our compatibleWith6048 = ( PowerCepstrum_getCPPcompatibility () == kCepstrum_CPPcompatibility::PRAAT_6_0_48 );
 	/*
-		log (0) is undefined, so q = 0 is never used for an exponential decay.
+		log (q=0) is undefined, so q = 0 is never used for an exponential decay.
 		6.0.48 (Cepstrum.cpp:225) did use q = 0 for a straight line if the range started at 0 (e.g. "0.001 to 0 (= end)").
 	*/
 	if (! compatibleWith6048 || trendLineType == kCepstrum_trendType::EXPONENTIAL_DECAY)
@@ -500,10 +504,8 @@ static void PowerCepstrum_smooth_inplaceGaussian (mutablePowerCepstrum me, doubl
 }
 
 void PowerCepstrum_smooth_inplace (mutablePowerCepstrum me, double quefrencyAveragingWindow, integer numberOfIterations) {
-	if (Melder_debug == -4)
+	if (PowerCepstrum_getCPPcompatibility () == kCepstrum_CPPcompatibility::PRAAT_6_0_48)
 		PowerCepstrum_smooth_inplaceRectangular_old (me, quefrencyAveragingWindow, numberOfIterations);
-	else if (Melder_debug == -5)
-		PowerCepstrum_smooth_inplaceGaussian (me, quefrencyAveragingWindow, numberOfIterations);
 	else
 		PowerCepstrum_smooth_inplaceRectangular (me, quefrencyAveragingWindow, numberOfIterations);
 }
@@ -608,6 +610,7 @@ double PowerCepstrum_getPeakProminence_hillenbrand (PowerCepstrum me, double pit
 		qpeak = workspace -> peakQuefrency;
 		return workspace -> peakdB;
 	}
+	
 	autoPowerCepstrumWorkspace workspace = PowerCepstrumWorkspace_create (me, 0.001, my xmax, kCepstrum_trendType::LINEAR,
 			kCepstrum_trendFit::LEAST_SQUARES);
 	const double qminPeakSearch = 1.0 /pitchCeiling;

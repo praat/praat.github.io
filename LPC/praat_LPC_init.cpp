@@ -66,7 +66,7 @@ DIRECT (HELP__CPP_help) {
 	HELP (U"CPP")
 }
 
-FORM (PREFS__PowerCepstrum_CPPcompatibilitySettings, U"CPP compatibility settings", nullptr) {
+FORM (PREFS__PowerCepstrum_CPPcompatibilitySettings, U"CPP compatibility settings", U"CPP compatibility settings...") {
 	OPTIONMENU_ENUM (kCepstrum_CPPcompatibility, compatibility, U"Compatible with", kCepstrum_CPPcompatibility::DEFAULT)
 OK
 	SET_ENUM (compatibility, kCepstrum_CPPcompatibility, PowerCepstrum_getCPPcompatibility ())
@@ -506,9 +506,9 @@ FORM (GRAPHICS_EACH__PowerCepstrum_drawTrendLine, U"PowerCepstrum: Draw trend li
 	REAL (toAmplitude_dB, U"right Amplitude range (dB)", U"0.0")
 	COMMENT (U"Parameters for the trend line fit")
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	GRAPHICS_EACH (PowerCepstrum)
@@ -634,9 +634,9 @@ DO
 
 FORM (QUERY_ONE_FOR_REAL__PowerCepstrum_getTrendLineSlope, U"PowerCepstrum: Get trend line slope", U"PowerCepstrum: Get trend line slope...") {
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	QUERY_ONE_FOR_REAL (PowerCepstrum)
@@ -647,9 +647,9 @@ DO
 
 FORM (QUERY_ONE_FOR_REAL__PowerCepstrum_getTrendLineIntercept, U"PowerCepstrum: Get trend line intercept", U"PowerCepstrum: Get trend line intercept...") {
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	QUERY_ONE_FOR_REAL (PowerCepstrum)
@@ -661,9 +661,9 @@ DO
 FORM (QUERY_ONE_FOR_REAL__PowerCepstrum_getTrendLineValue, U"PowerCepstrum: Get trend line value", U"PowerCepstrum: Get trend line value...") {
 	REAL (quefrency, U"Quefrency (s)", U"0.001")
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	QUERY_ONE_FOR_REAL (PowerCepstrum)
@@ -687,9 +687,9 @@ FORM (QUERY_ONE_FOR_REAL__PowerCepstrum_getPeakProminence, U"PowerCepstrum: Get 
 	CHOICE_ENUM (kVector_peakInterpolation, peakInterpolationType,
 			U"Interpolation", kVector_peakInterpolation :: PARABOLIC)
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	QUERY_ONE_FOR_REAL (PowerCepstrum)
@@ -701,10 +701,10 @@ DO
 
 FORM (MODIFY_EACH__PowerCepstrum_subtractTrend_inplace, U"PowerCepstrum: Subtract trend (in-place)", U"PowerCepstrum: Subtract trend...") {
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
 	
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	MODIFY_EACH (PowerCepstrum)
@@ -734,9 +734,9 @@ DO
 
 FORM (CONVERT_EACH_TO_ONE__PowerCepstrum_subtractTrend, U"PowerCepstrum: Subtract trend", U"PowerCepstrum: Subtract trend...") {
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	CONVERT_EACH_TO_ONE (PowerCepstrum)
@@ -835,9 +835,9 @@ DIRECT (QUERY_ONE_FOR_REAL__PowerCepstrogram_getQuefrencyStep) {
 
 FORM (CONVERT_EACH_TO_ONE__PowerCepstrogram_subtractTrend, U"PowerCepstrogram: Subtract trend", nullptr) {
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	CONVERT_EACH_TO_ONE (PowerCepstrogram)
@@ -847,9 +847,9 @@ DO
 
 FORM (MODIFY_EACH__PowerCepstrogram_subtractTrend_inplace, U"PowerCepstrogram: Subtract trend (in-place)", nullptr) {
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	MODIFY_EACH (PowerCepstrogram)
@@ -887,9 +887,9 @@ FORM (QUERY_ONE_FOR_REAL__PowerCepstrogram_getCPPS, U"PowerCepstrogram: Get CPPS
 	COMMENT (U"Trend line fitting in PowerCepstrum:")
 	COMMENT (U"")
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	QUERY_ONE_FOR_REAL (PowerCepstrogram)
@@ -912,9 +912,9 @@ FORM (CONVERT_EACH_TO_ONE__PowerCepstrogram_to_CPP, U"PowerCepstrogram: To CPP",
 			U"Interpolation", kVector_peakInterpolation :: PARABOLIC)
 	COMMENT (U"Trend line fitting in PowerCepstrum:")
 	REAL (quefrencyFloor, U"left Quefrency range (s)", U"0.001")
-	REAL (quefrencyCeiling, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (quefrencyCeiling, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	CONVERT_EACH_TO_ONE (PowerCepstrogram)
@@ -958,9 +958,9 @@ FORM (LIST__PowerCepstrogram_listCPP, U"PowerCepstrogram: List cepstral peak pro
 	CHOICE_ENUM (kVector_peakInterpolation, peakInterpolationType,
 			U"Interpolation", kVector_peakInterpolation :: PARABOLIC)
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	INFO_ONE (PowerCepstrogram)
@@ -984,9 +984,9 @@ FORM (NEW__PowerCepstrogram_to_Table_CPP, U"PowerCepstrogram: To Table (cepstral
 	CHOICE_ENUM (kVector_peakInterpolation, peakInterpolationType,
 			U"Interpolation", kVector_peakInterpolation :: PARABOLIC)
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	CONVERT_EACH_TO_ONE (PowerCepstrogram)
@@ -1004,9 +1004,9 @@ FORM (NEW__PowerCepstrogram_to_Table_CPPvalues, U"PowerCepstrogram: To Table (CP
 	CHOICE_ENUM (kVector_peakInterpolation, peakInterpolationType,
 			U"Interpolation", kVector_peakInterpolation :: PARABOLIC)
 	REAL (fromQuefrency_trendLine, U"left Quefrency range (s)", U"0.001")
-	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.05")
-	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::DEFAULT)
-	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::DEFAULT)
+	REAL (toQuefrency_trendLine, U"right Quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
 	OK
 DO
 	CONVERT_EACH_TO_ONE (PowerCepstrogram)
@@ -1030,6 +1030,28 @@ DIRECT (CONVERT_EACH_TO_ONE__PowerCepstrogram_to_Matrix) {
 	CONVERT_EACH_TO_ONE (PowerCepstrogram)
 		autoMatrix result = PowerCepstrogram_to_Matrix (me);
 	CONVERT_EACH_TO_ONE_END (my name.get())
+}
+
+FORM (NEW__PowerCepstrogram_to_Table_peakProminence, U"PowerCepstrogram: To Table (peak prominence)", U"PowerCepstrogram: To Table (peak prominence)...") {
+	/*
+		Same fields, order as 6.0.48 (praat_LPC_init.cpp:483-499 there).
+	*/
+	REAL (fromPitch, U"left Peak search pitch range (Hz)", U"60.0")
+	REAL (toPitch, U"right Peak search pitch range (Hz)", U"330.0")
+	POSITIVE (tolerance, U"Tolerance (0-1)", U"0.05")
+	CHOICE_ENUM (kVector_peakInterpolation, peakInterpolationType,
+			U"Interpolation", kVector_peakInterpolation :: PARABOLIC)
+	REAL (fromQuefrency_trendLine, U"left Tilt line quefrency range (s)", U"0.001")
+	REAL (toQuefrency_trendLine, U"right Tilt line quefrency range (s)", U"0.0 (= end)")
+	OPTIONMENU_ENUM (kCepstrum_trendType, lineType, U"Line type", kCepstrum_trendType::LINEAR)
+	OPTIONMENU_ENUM (kCepstrum_trendFit, fitMethod, U"Fit method", kCepstrum_trendFit::ROBUST_THEIL_COMPLETE)
+	OK
+DO
+	CONVERT_EACH_TO_ONE (PowerCepstrogram)
+		autoTable result = PowerCepstrogram_to_Table_peakProminence (me, fromPitch, toPitch, tolerance,
+			peakInterpolationType, fromQuefrency_trendLine, toQuefrency_trendLine, lineType, fitMethod
+		);
+	CONVERT_EACH_TO_ONE_END (my name.get(), U"_cpp");
 }
 
 /********************** Cepstrumc  ****************************************/
@@ -2049,8 +2071,12 @@ void praat_uvafon_LPC_init () {
 				nullptr, 1, NEW__PowerCepstrogram_to_Table_CPP);
 		praat_addAction1 (classPowerCepstrogram, 0, U"To Table (CPP values)...",
 				nullptr, 1, NEW__PowerCepstrogram_to_Table_CPPvalues);
-	praat_addAction1 (classPowerCepstrogram, 0, U"To Table (hillenbrand)...", nullptr, GuiMenu_DEPTH_1 | GuiMenu_HIDDEN,
+	praat_addAction1 (classPowerCepstrogram, 0, U"To Table (hillenbrand)...", nullptr, 
+			GuiMenu_DEPTH_1 | GuiMenu_HIDDEN,
 			CONVERT_EACH_TO_ONE__PowerCepstrogram_to_Table_hillenbrand);
+	praat_addAction1 (classPowerCepstrogram, 0, U"To Table (peak prominence)...", nullptr, 
+			GuiMenu_DEPTH_1 | GuiMenu_HIDDEN,
++			NEW__PowerCepstrogram_to_Table_peakProminence);   // 6.0.48
 	praat_addAction1 (classPowerCepstrogram, 1, U"Query -", nullptr, 0, nullptr);
 		praat_TimeFrameSampled_query_init (classPowerCepstrogram);
 		praat_addAction1 (classPowerCepstrogram, 1, U"Query quefrency domain", nullptr, 1, nullptr);
