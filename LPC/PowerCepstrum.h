@@ -2,7 +2,7 @@
 #define _PowerCepstrum_h_
 /* PowerCepstrum.h
  *
- * Copyright (C) 2012-2025 David Weenink
+ * Copyright (C) 2012-2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -85,6 +85,9 @@ void PowerCepstrum_getMaximumAndQuefrency_q (PowerCepstrum me, double fromQuefre
 
 // The standard of Hillenbrand with fitting options
 double PowerCepstrum_getPeakProminence_hillenbrand (PowerCepstrum me, double pitchFloor, double pitchCeiling, double& qpeak);
+
+void PowerCepstrum_CPPcompatibilitySettings (kCepstrum_CPPcompatibility compatibility);
+kCepstrum_CPPcompatibility PowerCepstrum_getCPPcompatibility ();
 
 double PowerCepstrum_getRNR (PowerCepstrum me, double pitchFloor, double pitchCeiling, double f0fractionalWidth);
 

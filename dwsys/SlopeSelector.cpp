@@ -108,7 +108,7 @@ double structSlopeSelector :: getSlope_Siegel () {
 	Given point (X[i],Y[I]), where I=1..n.
 	In the dual space the n lines are given by y = X[I]x - Y[I]. Our X[I] are ordered, i.e.,
 	if I < J then X[I] < X[J]. This means that at -infinity the line with X[1] has the largest
-	y-values while the line with X[n] has the lowest y-values. We will number the dual line
+	y-value while the line with X[n] has the lowest y-value. We will number the dual line
 	with X[n] as line number 1 and the line with X[1] as line number n.
 	Therefore the indices i of the lines in dual space are reverse to the indices I of the
 	points: i = n - I + 1

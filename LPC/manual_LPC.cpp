@@ -1,6 +1,6 @@
 /* manual_LPC.cpp
  *
- * Copyright (C) 1994-2025 David Weenink
+ * Copyright (C) 1994-2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -95,6 +95,55 @@ MAN_BEGIN (U"CPP", U"djmw", 20260814)
 INTRO (U"One of the @@types of objects@ in Praat.")
 NORMAL (U"A CPP object represents Cepstral Peak Prominence as a function of time.")
 NORMAL (U"CPP shows periodicity in the Spectrum. Periodicity in the Spectrum is caused by periodicity in the sound if the sound is composed of %%multiple% harmonics. A single sine with frequency f0 does not show periodicity in the spectrum, just a single peak. Only if there are harmonics of f0, periodicity in the spectrum will turn up.")
+MAN_END
+
+MAN_BEGIN (U"CPP compatibility settings...", U"djmw", 20261207)
+INTRO (U"A command in the ##Settings# menu to set how CCP values will be computed.")
+INTRO (U"Several things have been changed in the way CCP values are calculated in Praat. The current calculation is the most precise up till now and many things in the calculation have been improved in precision as well as in faster calculation of CPP values. Unfortunately we also changed the fit methods without properly documenting it.")
+NORMAL (U"Because many reference values in the literature for the AVQI measure, which uses the CPPS value, where determined using Praat version 6.0.48 we offer a compatibility mode with this version. However, we repeat that the current version offers more precise and faster calculations. ")
+ENTRY (U"##Settings")
+TERM (U"##Compatible with")
+DEFINITION (U"defines if you want the calculations to be compatible with the current version of Praat or with the 6.0.48 version.")
+ENTRY (U"CPP changes from version 6.0.48 to current")
+NORMAL (U"A precise account of the calculations of cepstral peak prominence (CPP) values since the reference 6.0.48 version of Praat.")
+ENTRY (U"##Sound: To PowerCepstrogram")
+NORMAL (U"For a mono sound with default settings, ##Sound: To PowerCepstrogram# uses the same algorithm in 6.0.48 and the current version. The code was rewritten and moved, but the numbers only change in these ways:")
+TERM (U"##Gaussian window")
+DEFINITION (U"The new window is normalised by %size² where the old one used (%size+1)², so it drops slightly more at the edges. This is the only change that affects quefrencies above 0, by about 0.01 to 0.03 dB around the peak.")
+TERM (U"##Factor 2")
+DEFINITION (U"in the one-sided power (Jan 2026). This adds a constant ln 2 to the log spectrum, which shows up everywhere except in the q = 0 bin.")
+TERM (U"##Stereo input")
+DEFINITION (U"6.0.48 used channel 1 only. The current version averages the power spectra of all channels.")
+TERM (U"##Short sounds")
+DEFINITION (U"6.0.48 shortened the window to fit the sound. The current version now throws an error when the sound is shorter than 6/pitchFloor.")
+TERM (U"##Silent frames")
+DEFINITION (U"Between 6.4.67 and 26 Nov 2026, frames of digital silence could give −inf at Nyquist. This was fixed in 7.0.04.")
+ENTRY (U"##PowerCepstrum calculations")
+NORMAL (U"All versions compute CPP as the highest point of the cepstrum in dB minus the trend line at that quefrency, and the dB conversion is identical. The differences come from these changes:")
+TERM (U"##Robust fit")
+DEFINITION (U"In 6.0.48, “Robust” meant incomplete Theil. In 6.4.39--7.0.3 it became Siegel repeated medians. Since 7.0.4 it is incomplete Theil again. The order of the options also changed, so a script that picked the method by number got a different one. The order has been restored now.")
+TERM (U"##q = 0 bin")
+DEFINITION (U"6.0.48 included the very large q = 0 value in a straight-line fit, which can tilt the line a lot. It has been left out of every fit since Dec 2021.")
+TERM (U"##Defaults")
+DEFINITION (U"The line type changed from Straight to Exponential decay in 2019 and back to Straight in Aug 2026. The fit range default is now 0.001–0.0 (=end).")
+TERM (U"##Peak search")
+DEFINITION (U"The scan is mostly the same. Current versions adds a small tolerance when comparing values and searches from both sides of the range. In rare cases it reports a midpoint quefrency with an uninterpolated value.")
+TERM (U"##Versions 6.2.x to 6.4.38")
+DEFINITION (U"These subtracted the trend before looking for the peak and set negative values to 0 dB. Their results differ from both 6.0.48 and current versions.")
+ENTRY (U"##CPP fit method changes")
+NORMAL (U"The default fit method changed first, in 6.1.04. The robust algorithm itself changed later, in 6.4.39.")
+TERM (U"##6.1.04")
+DEFINITION (U"The default fit changed from Straight + Robust (incomplete Theil) to Exponential decay + Robust slow (complete Theil).")
+TERM (U"##6.1.37")
+DEFINITION (U"Smoothing and peak search: both were reworked, with more precise integration.")
+TERM (U"##6.2.05")
+DEFINITION (U"the q = 0 bin is left out of every fit.")
+TERM (U"##6.2.15")
+DEFINITION (U"CPP subtracts the trend before looking for the peak.")
+TERM (U"##6.4.39")
+DEFINITION (U"“Robust” became Siegel repeated medians and “Robust slow” became full Theil-Sen. CPP finds the peak first again.")
+TERM (U"##7.0.01")
+DEFINITION (U"the default line type is Straight again. Robust slow stays the default fit.")
 MAN_END
 
 MAN_BEGIN (U"Formant: List formant slope...", U"djmw", 20210813)
