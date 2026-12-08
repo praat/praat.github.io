@@ -2704,6 +2704,13 @@ void Sound_saveAsMP3File_VBR (Sound me, MelderFile file, double inverseQuality) 
 	}
 }
 
+autoVEC windowShape_VEC (kSound_windowShape windowShape, integer size) {
+	Melder_assert (size > 0);
+	autoVEC window = raw_VEC (size);
+	windowShape_into_VEC (windowShape, window.get());
+	return window;
+}
+
 void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window) {
 	const integer size = inout_window.size;
 	const double imid = 0.5 * (double) (size + 1);
@@ -2711,7 +2718,7 @@ void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window) {
 	switch (windowShape) {
 		case kSound_windowShape::RECTANGULAR:
 			inout_window  <<=  1.0;
-			break; 
+			break;
 		case kSound_windowShape::TRIANGULAR:	// "Bartlett"
 			for (integer i = 1; i <= size; i ++) {
 				const double phase = (double) (i - 0.5) / size;

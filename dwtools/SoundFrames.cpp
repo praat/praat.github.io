@@ -46,9 +46,8 @@ void structSoundFrames :: initCommon (kSound_windowShape windowShape, bool subtr
 	our windowShape = windowShape;
 	our subtractChannelMean = subtractChannelMean;
 	soundFrameSize = getSoundFrameSize (physicalAnalysisWidth, inputSound -> dx);
-	windowFunction = raw_VEC (soundFrameSize);   // TODO: move out of thread repetition
+	windowFunction = windowShape_VEC (windowShape, soundFrameSize);
 	soundFrame = raw_VEC (soundFrameSize);
-	windowShape_into_VEC (windowShape, windowFunction.get());
 	frameAsSound = Sound_create (inputSound -> ny, 0.0, soundFrameSize * inputSound -> dx, soundFrameSize,
 		inputSound -> dx, 0.5 * inputSound -> dx);
 	Melder_assert (soundFrame.size == soundFrameSize);

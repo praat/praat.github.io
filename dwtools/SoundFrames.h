@@ -54,7 +54,7 @@ Thing_define (SoundFrames, Thing) {
 	autoVEC windowFunction;					// the actual window used of size soundFrameSize
 	autoVEC soundFrame;						// convenience: average of the channels
 	kSound_windowShape windowShape;			// Type: Rectangular, Triangular, Hamming, etc..
-	bool subtractChannelMean = true;		// if true, the frame mean of each channel will be subtracted before windowing
+	bool subtractChannelMean = true;		// if true: frame mean of channel will be subtracted before windowing
 	/*
 		Many analyses also need the one-sided power spectrum.
 		The type of spectrum is determined by the interpolationFactor:
