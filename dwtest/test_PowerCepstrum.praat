@@ -32,8 +32,9 @@ procedure testZerosInSpectrum
 	.powerCepstrogram = To PowerCepstrogram: 60, 0.002, 5000, 50
 	.powerCepstrum = To PowerCepstrum (slice): 0.2
 	Formula: ~ undefined
-	.cpp = Get peak prominence: 60, 333, "parabolic", 0.001, 0.05, "Straight", "Robust slow"
-	assert .cpp = undefined
+	.error$ = "Vector contains one or more undefined elements. Cannot sort."
+	asserterror '.error$'
+	.cpp = Get peak prominence: 60, 333, "parabolic", 0.001, 0.05, "Straight", "Robust"
 	removeObject: .powerCepstrum, .powerCepstrogram, .sound
 	appendInfoLine: " OK"
 

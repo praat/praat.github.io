@@ -1999,7 +1999,7 @@ void praat_uvafon_LPC_init () {
 	praat_addAction1 (classPowerCepstrum, 0, U"Draw...", nullptr, 0, 
 			GRAPHICS_EACH__PowerCepstrum_draw);
 	praat_addMenuCommand (U"Objects", U"Settings", U"CPP compatibility settings...", U"Sound playing settings...", GuiMenu_HIDDEN,
-+			PREFS__PowerCepstrum_CPPcompatibilitySettings);
+			PREFS__PowerCepstrum_CPPcompatibilitySettings);
 	praat_addAction1 (classPowerCepstrum, 0, U"Draw trend line... || Draw tilt line...",
 			nullptr, 0, GRAPHICS_EACH__PowerCepstrum_drawTrendLine);   // alternative GuiMenu_DEPRECATED_2019
 	praat_addAction1 (classCepstrum, 0, U"Draw (linear)...", nullptr, GuiMenu_HIDDEN,
@@ -2076,7 +2076,7 @@ void praat_uvafon_LPC_init () {
 			CONVERT_EACH_TO_ONE__PowerCepstrogram_to_Table_hillenbrand);
 	praat_addAction1 (classPowerCepstrogram, 0, U"To Table (peak prominence)...", nullptr, 
 			GuiMenu_DEPTH_1 | GuiMenu_HIDDEN,
-+			NEW__PowerCepstrogram_to_Table_peakProminence);   // 6.0.48
+			NEW__PowerCepstrogram_to_Table_peakProminence);   // 6.0.48
 	praat_addAction1 (classPowerCepstrogram, 1, U"Query -", nullptr, 0, nullptr);
 		praat_TimeFrameSampled_query_init (classPowerCepstrogram);
 		praat_addAction1 (classPowerCepstrogram, 1, U"Query quefrency domain", nullptr, 1, nullptr);

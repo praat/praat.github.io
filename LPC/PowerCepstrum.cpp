@@ -161,7 +161,10 @@ void structPowerCepstrumWorkspace :: getPeakAndPosition () {
 		/*
 			6.0.48: One scan, exact comparisons, no flat-peak midpoint.
 		*/
-		Vector_getMaximumAndX ((Vector) thee, qminPeakSearch, qmaxPeakSearch, 1, peakInterpolationType, & peakdB, & peakQuefrency);
+		const kVector_peakInterpolation interpolation6048 = 
+			( peakInterpolationType == kVector_peakInterpolation::CUBIC ?
+			kVector_peakInterpolation::SINC700 : peakInterpolationType );
+		Vector_getMaximumAndX ((Vector) thee, qminPeakSearch, qmaxPeakSearch, 1, interpolation6048, & peakdB, & peakQuefrency);
 		peakKnown = true;
 		return;
 	}
@@ -205,13 +208,13 @@ void structPowerCepstrumWorkspace :: setMaximumNumberOfRhamonics (integer maximu
 }
 
 void structPowerCepstrumWorkspace :: getNumberOfRhamonics (double qmin, double qmax) {
-		integer numberOfRhamonics = 2;
-		if (! peakKnown)
-			getPeakAndPosition ();
-		while (peakQuefrency >= qmin && peakQuefrency * numberOfRhamonics <= qmax)
-			numberOfRhamonics ++;
-		numberOfRhamonics --;
-		numberOfRhamonics = std:: min (numberOfRhamonics, maximumNumberOfRhamonics);
+	numberOfRhamonics = 2;	// 20261208 djmw: the member, not a local variable
+	if (! peakKnown)
+		getPeakAndPosition ();
+	while (peakQuefrency >= qmin && peakQuefrency * numberOfRhamonics <= qmax)
+		numberOfRhamonics ++;
+	numberOfRhamonics --;
+	numberOfRhamonics = std:: min (numberOfRhamonics, maximumNumberOfRhamonics);
 }
 
 void structPowerCepstrumWorkspace :: getRhamonicsPower (double qmin, double qmax, double f0fractionalWidth) {
@@ -258,7 +261,7 @@ void structPowerCepstrumWorkspace :: getRhamonicPeaks (double qmin, double qmax)
 
 double structPowerCepstrumWorkspace :: getRNR (double qmin, double qmax, double f0fractionalWidth) {
 	getRhamonicsPower (qmin, qmax, f0fractionalWidth);
-	const double sumOfRhamonics = NUMsum (rhamonics.column (3));
+	const double sumOfRhamonics = NUMsum (rhamonics.column (1));
 	double power = 0.0;
 	for (integer iq = imin; iq <= imax; iq ++)
 		power += powerCepstrum -> v_getValueAtSample (iq, 1, 0);
@@ -295,6 +298,9 @@ void structPowerCepstrumWorkspace :: initWorkspace (constPowerCepstrum me, doubl
 	numberOfPoints = imax - imin + 1;
 	Melder_require (numberOfPoints > 2,
 		U"Not enough points in the selection.");
+	our method = ( fitMethod == kCepstrum_trendFit::LEAST_SQUARES ? kSlopeSelector_method::LEAST_SQUARES :
+		fitMethod == kCepstrum_trendFit::ROBUST_THEIL_COMPLETE ? kSlopeSelector_method::THEILSEN :
+		kSlopeSelector_method::SIEGEL );   // not used for ROBUST_THEIL_INCOMPLETE (NUMlineFit)
 	our trendLineType = trendLineType;
 	our fitMethod = fitMethod;
 	x = raw_VEC (numberOfPoints);

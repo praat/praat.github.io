@@ -203,6 +203,7 @@ void Sound_playAsFrequencyShifted (Sound me, double shiftBy, double newSamplingF
 
 /**** the following functions belongs to a numeric library. However there is an unwanted dependency on fon/Sound_enums.h */
 
+autoVEC windowShape_VEC (kSound_windowShape windowShape, integer size);
 void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window);
 
 autoSound Sound_resampleAndOrPreemphasize (constSound me, double maximumFrequency, integer depth, double preEmphasisFrequency);
