@@ -2802,12 +2802,12 @@ void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window) {
 	n: number of samples; nyquistFrequency: f (Hz); halfBandwidth: w (Hz), 0 < w < f.
 	Result is symmetric with peak 1.
 */
-autoVEC VEC_firstSlepianWindow (integer n, double nyquistFrequency, double halfBandwidth,
+autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double halfBandwidth,
 	integer maxIterations, double tolerance)
 {
 	Melder_assert (n > 0);
-	Melder_assert (halfBandwidth > 0.0 && halfBandwidth < nyquistFrequency);
-	const double w = halfBandwidth / (2.0 * nyquistFrequency);   // cycles per sample
+	Melder_assert (halfBandwidth > 0.0 && halfBandwidth < 0.5 * samplingFrequency);
+	const double w = halfBandwidth / samplingFrequency;   // cycles per sample
 
 	/*
 		kernel [k] = K (k - 1), with K (0) = 2W and K (d) = sin (2 pi W d) / (pi d)
@@ -2859,7 +2859,7 @@ autoVEC VEC_firstSlepianWindow (integer n, double nyquistFrequency, double halfB
 autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, double halfBandwidth) {
 	try {
 		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
-		autoVEC slepian = VEC_firstSlepianWindow (my nx, 0.5 * samplingFrequency, halfBandwidth);
+		autoVEC slepian = VEC_firstSlepianWindow (my nx, samplingFrequency, halfBandwidth);
 		my z.row (1)  <<=  slepian.all();
 		return me;
 	} catch (MelderError) {

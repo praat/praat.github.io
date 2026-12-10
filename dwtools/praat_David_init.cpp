@@ -5636,6 +5636,18 @@ DO
 	CREATE_ONE_END (name)
 }
 
+FORM (CREATE_ONE__Sound_createAsSlepian0, U"Sound: Create as Slepian0", nullptr) {
+	WORD (name, U"Name", U"slepian0")
+	Sound_create_addCommonFields (startTime, endTime, samplingFrequency)
+	REAL (halfBandwidth, U"Half Bandwidth (Hz)", U"150.0")
+	OK
+DO
+	CREATE_ONE
+		Sound_create_checkCommonFields (startTime, endTime, samplingFrequency);
+		double duration = endTime - startTime;
+		autoSound result = Sound_createSlepian (duration, samplingFrequency, halfBandwidth);
+	CREATE_ONE_END (name)
+}
 FORM (GRAPHICS_EACH__Sound_drawWhere, U"Sound: Draw where", U"Sound: Draw where...") {
 	praat_TimeFunction_RANGE (fromTime, toTime)
 	REAL (ymin, U"left Vertical range", U"0.0")
@@ -9068,6 +9080,8 @@ void praat_David_init () {
 			CREATE_ONE__Sound_createAsGammaTone);   // alternative COMPATIBILITY <= 2016
 	praat_addMenuCommand (U"Objects", U"New", U"Create Sound as Shepard tone... || Create Sound from Shepard tone...", U"Create Sound as gammatone...", GuiMenu_DEPTH_1,
 			CREATE_ONE__Sound_createAsShepardTone);   // alternative COMPATIBILITY <= 2016
+	praat_addMenuCommand (U"Objects", U"New", U"Create Sound as Slepian0...", U"Create Sound as gammatone...", GuiMenu_DEPTH_1 | GuiMenu_HIDDEN,
+			CREATE_ONE__Sound_createAsSlepian0);
 	praat_addMenuCommand (U"Objects", U"New", U"Create Sound from VowelEditor...", U"Create Sound as Shepard tone...", GuiMenu_DEPTH_1 | GuiMenu_NO_API,
 			CREATION_WINDOW__VowelEditor_create);
 	praat_addMenuCommand (U"Objects", U"New", U"Create TextGridNavigator...", U"Create Corpus...", GuiMenu_HIDDEN,
