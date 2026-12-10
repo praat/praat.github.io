@@ -812,12 +812,7 @@ autoSound Sound_createGaussian (double windowDuration, double samplingFrequency)
 	try {
 		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
 		VEC s = my z.row (1);
-		const double imid = 0.5 * (my nx + 1), edge = exp (-12.0);
-		for (integer i = 1; i <= my nx; i ++) {
-			const double phase = (i - imid) / my nx; // conforms to standard
-			// const double phase = (i - imid) / (my nx + 1); // behaviour <= 6.4.23
-			s [i] = (exp (-48.0 * phase * phase) - edge) / (1 - edge);
-		}
+		windowShape_into_VEC (kSound_windowShape::GAUSSIAN_2, my z [1]);
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"Sound not created from Gaussian function.");
@@ -827,9 +822,7 @@ autoSound Sound_createGaussian (double windowDuration, double samplingFrequency)
 autoSound Sound_createHamming (double windowDuration, double samplingFrequency) {
 	try {
 		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
-		const double p = NUM2pi / (my nx - 1);
-		for (integer i = 1; i <= my nx; i ++)
-			my z [1] [i] = 0.54 - 0.46 * cos ((i - 1) * p);
+		windowShape_into_VEC (kSound_windowShape::HAMMING, my z [1]);
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"Sound not created from Hamming function.");
@@ -2801,6 +2794,76 @@ void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window) {
 			break;
 		default:
 			inout_window  <<=  1.0;
+	}
+}
+/*
+	The first Slepian window (DPSS order 0) is the time-limited sequence with the most energy in the band |f| ≤ W. That means you can get it by simply alternating time-limiting and band-limiting, which is power iteration on the sinc kernel. It needs no eigen solver.
+	First Slepian (DPSS order 0) window by power iteration on the sinc kernel.
+	n: number of samples; nyquistFrequency: f (Hz); halfBandwidth: w (Hz), 0 < w < f.
+	Result is symmetric with peak 1.
+*/
+autoVEC VEC_firstSlepianWindow (integer n, double nyquistFrequency, double halfBandwidth,
+	integer maxIterations, double tolerance)
+{
+	Melder_assert (n > 0);
+	Melder_assert (halfBandwidth > 0.0 && halfBandwidth < nyquistFrequency);
+	const double w = halfBandwidth / (2.0 * nyquistFrequency);   // cycles per sample
+
+	/*
+		kernel [k] = K (k - 1), with K (0) = 2W and K (d) = sin (2 pi W d) / (pi d)
+	*/
+	autoVEC kernel = raw_VEC (n);
+	kernel [1] = 2.0 * w;
+	for (integer k = 2; k <= n; k ++) {
+		const double d = double (k - 1);
+		kernel [k] = sin (2.0 * NUMpi * w * d) / (NUMpi * d);
+	}
+	autoVEC x = windowShape_VEC (kSound_windowShape::HANNING, n);
+	autoVEC y = raw_VEC (n);
+
+	for (integer iter = 1; iter <= maxIterations; iter ++) {
+		double norm2 = 0.0;
+		for (integer i = 1; i <= n; i ++) {
+			double sum = 0.0;
+			for (integer j = 1; j <= n; j ++)
+				sum += kernel [1 + std::abs (i - j)] * x [j];
+			y [i] = sum;
+			norm2 += sum * sum;
+		}
+		const double norm = sqrt (norm2);   // converges to lambda_0
+		double diff2 = 0.0;
+		for (integer i = 1; i <= n; i ++) {
+			y [i] /= norm;
+			diff2 += (y [i] - x [i]) * (y [i] - x [i]);
+		}
+		std::swap (x, y);
+		if (iter > 1 && sqrt (diff2) < tolerance)
+			break;
+	}
+	
+	/*
+		Symmetrize against rounding, then scale to peak 1.
+	*/
+	for (integer i = 1; i <= n / 2; i ++) {
+		const double average = 0.5 * (x [i] + x [n + 1 - i]);
+		x [i] = x [n + 1 - i] = average;
+	}
+	double peak = 0.0;
+	for (integer i = 1; i <= n; i ++)
+		peak = std::max (peak, fabs (x [i]));
+	for (integer i = 1; i <= n; i ++)
+		x [i] /= peak;
+	return x;
+}
+
+autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, double halfBandwidth) {
+	try {
+		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
+		autoVEC slepian = VEC_firstSlepianWindow (my nx, 0.5 * samplingFrequency, halfBandwidth);
+		my z.row (1)  <<=  slepian.all();
+		return me;
+	} catch (MelderError) {
+		Melder_throw (U"Sound not created from Slepian function.");
 	}
 }
 

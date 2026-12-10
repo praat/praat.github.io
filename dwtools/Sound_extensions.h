@@ -2,7 +2,7 @@
 #define _Sound_extensions_h_
 /* Sound_extensions.h
  *
- * Copyright (C) 1993-2022 David Weenink
+ * Copyright (C) 1993-2022,2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -71,10 +71,6 @@ autoSound Sound_derivative (Sound me, double lowPassFrequency, double smoothing,
 /*
 	The real derivative
 */
-
-autoSound Sound_createGaussian (double windowDuration, double samplingFrequency);
-
-autoSound Sound_createHamming (double windowDuration, double samplingFrequency);
 
 autoSound Sound_createSimpleToneComplex (double minimumTime, double maximumTime, double samplingFrequency,
 	double firstFrequency, integer numberOfComponents, double frequencyDistance, bool scaleAmplitudes);
@@ -201,10 +197,18 @@ autoSound Sound_reduceNoise (Sound me, double noiseStart, double noiseEnd, doubl
 
 void Sound_playAsFrequencyShifted (Sound me, double shiftBy, double newSamplingFrequency, integer precision);
 
+autoSound Sound_createGaussian (double windowDuration, double samplingFrequency);
+
+autoSound Sound_createHamming (double windowDuration, double samplingFrequency);
+
+autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, double halfBandwidth);
 /**** the following functions belongs to a numeric library. However there is an unwanted dependency on fon/Sound_enums.h */
 
 autoVEC windowShape_VEC (kSound_windowShape windowShape, integer size);
 void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window);
+
+autoVEC VEC_firstSlepianWindow (integer n, double nyquistFrequency, double halfBandwidth,
+	integer maxIterations = 500, double tolerance = 1e-12);
 
 autoSound Sound_resampleAndOrPreemphasize (constSound me, double maximumFrequency, integer depth, double preEmphasisFrequency);
 
