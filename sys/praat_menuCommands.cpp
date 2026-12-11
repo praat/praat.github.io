@@ -424,6 +424,22 @@ void praat_saveToggledMenuCommands (MelderString *buffer) {
 
 /***** FIXED BUTTONS *****/
 
+#if gtk
+	/*
+		Alt+letter for the fixed buttons at the bottom left of the Objects window.
+		Only the text on the button changes; the command keeps its plain title.
+		The letters R, C, I, F and E are therefore reserved in praat_actions.cpp (MNEMONICS_OF_MENU_BAR).
+	*/
+	static conststring32 fixedButtonText (conststring32 title) {
+		if (str32equ (title, U"Rename..."))  return U"_Rename...";
+		if (str32equ (title, U"Copy..."))    return U"_Copy...";
+		if (str32equ (title, U"Inspect"))    return U"_Inspect";
+		if (str32equ (title, U"Info"))       return U"In_fo";
+		if (str32equ (title, U"Remove"))     return U"R_emove";
+		return title;
+	}
+#endif
+
 void praat_addFixedButtonCommand_ (GuiForm parent, conststring32 title, UiCallback callback, conststring32 nameOfCallback, int x, int y) {
 	autoPraat_Command me = Thing_new (Praat_Command);
 	my window = Melder_dup_f (U"Objects");
@@ -435,8 +451,13 @@ void praat_addFixedButtonCommand_ (GuiForm parent, conststring32 title, UiCallba
 	if (theCurrentPraatApplication -> batch) {
 		my button = nullptr;
 	} else {
-		GuiThing button = my button = GuiButton_create (parent, x, x + 82, -y - Gui_PUSHBUTTON_HEIGHT, -y,
-			title, gui_button_cb_menu, me.get(), 0);
+		#if gtk
+			GuiThing button = my button = GuiButton_create (parent, x, x + 82, -y - Gui_PUSHBUTTON_HEIGHT, -y,
+				fixedButtonText (title), gui_button_cb_menu, me.get(), GuiButton_MNEMONIC);
+		#else
+			GuiThing button = my button = GuiButton_create (parent, x, x + 82, -y - Gui_PUSHBUTTON_HEIGHT, -y,
+				title, gui_button_cb_menu, me.get(), 0);
+		#endif
 		GuiThing_setSensitive (button, false);
 		GuiThing_show (button);
 	}

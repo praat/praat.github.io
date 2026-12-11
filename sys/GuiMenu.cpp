@@ -54,6 +54,11 @@ Thing_implement (GuiMenu, GuiThing, 0);
 		}
 		return false;
 	}
+	static void _guiGtkMenuCascadeButton_clickedCallback (GtkWidget *gtkMenu) {
+		GtkWidget *gtkCascadeButton = (GtkWidget *) g_object_get_data (G_OBJECT (gtkMenu), "button");
+		gtk_menu_popup_at_widget (GTK_MENU (gtkMenu), GTK_WIDGET (gtkCascadeButton),
+				GDK_GRAVITY_SOUTH_WEST, GDK_GRAVITY_NORTH_WEST, nullptr);
+	}
 #elif motif
 	static void _guiMotifMenu_destroyCallback (GuiObject widget, XtPointer void_me, XtPointer call) {
 		(void) void_me;
@@ -388,6 +393,35 @@ void GuiMenu_empty (GuiMenu me) {
 	@end
 #endif
 
+#if gtk
+	/*
+		Alt+letter shortcuts for the menu bar: underline the first letter of the title
+		that no earlier menu in the same menu bar has taken (File -> _File, Spectrum -> S_pectrum if S is taken).
+	*/
+	static gchar *mnemonicTitle (GObject *menuBar, conststring32 title) {
+		const char *utf8 = Melder_peek32to8 (title);
+		guint used = GPOINTER_TO_UINT (g_object_get_data (menuBar, "used-mnemonics"));
+		bool assigned = false;
+		GString *result = g_string_new (nullptr);
+		for (const char *p = utf8; *p != '\0'; p = g_utf8_next_char (p)) {
+			const gunichar c = g_utf8_get_char (p);
+			if (! assigned && c < 128 && g_ascii_isalpha (c)) {
+				const guint bit = 1u << (g_ascii_tolower (c) - 'a');
+				if (! (used & bit)) {
+					used |= bit;
+					assigned = true;
+					g_string_append_c (result, '_');
+				}
+			}
+			if (c == '_')
+				g_string_append_c (result, '_');   // a literal underscore has to be doubled
+			g_string_append_unichar (result, c);
+		}
+		g_object_set_data (menuBar, "used-mnemonics", GUINT_TO_POINTER (used));
+		return g_string_free (result, false);
+	}
+#endif
+
 GuiMenu GuiMenu_createInWindow (GuiWindow window, conststring32 title, uint32 flags) {
 	autoGuiMenu me = Thing_new (GuiMenu);
 	my d_shell = window;
@@ -395,7 +429,9 @@ GuiMenu GuiMenu_createInWindow (GuiWindow window, conststring32 title, uint32 fl
 	#if gtk
 		Melder_assert (window);
 		trace (U"create and show the menu title");
-		my d_gtkMenuTitle = (GtkMenuItem *) gtk_menu_item_new_with_label (Melder_peek32to8 (title));
+		gchar *labelText = mnemonicTitle (G_OBJECT (window -> d_gtkMenuBar), title);
+		my d_gtkMenuTitle = (GtkMenuItem *) gtk_menu_item_new_with_mnemonic (labelText);
+		g_free (labelText);
 		gtk_menu_shell_append (GTK_MENU_SHELL (window -> d_gtkMenuBar), GTK_WIDGET (my d_gtkMenuTitle));
 		if (flags & GuiMenu_INSENSITIVE)
 			gtk_widget_set_sensitive (GTK_WIDGET (my d_gtkMenuTitle), false);
@@ -591,7 +627,10 @@ GuiMenu GuiMenu_createInForm (GuiForm form, int left, int right, int top, int bo
 		MelderString_append (& neatTitle, UNITEXT_GREATER_THAN_SIGN);
 	}
 	#if gtk
-		my d_cascadeButton -> d_widget = gtk_button_new_with_label (Melder_peek32to8 (neatTitle.string));
+		if (flags & GuiMenu_MNEMONIC)
+			my d_cascadeButton -> d_widget = gtk_button_new_with_mnemonic (Melder_peek32to8 (neatTitle.string));
+		else
+			my d_cascadeButton -> d_widget = gtk_button_new_with_label (Melder_peek32to8 (neatTitle.string));
 		my d_cascadeButton -> v_positionInForm (my d_cascadeButton -> d_widget, left, right, top, bottom, form);
 		gtk_widget_show (GTK_WIDGET (my d_cascadeButton -> d_widget));
 
@@ -602,6 +641,8 @@ GuiMenu GuiMenu_createInForm (GuiForm form, int left, int right, int top, int bo
 		g_object_set_data (G_OBJECT (my d_widget), "button", my d_cascadeButton -> d_widget);
 		g_signal_connect_object (G_OBJECT (my d_cascadeButton -> d_widget), "event",
 				G_CALLBACK (_guiGtkMenuCascadeButton_buttonCallback), G_OBJECT (my d_widget), G_CONNECT_SWAPPED);
+		g_signal_connect_object (G_OBJECT (my d_cascadeButton -> d_widget), "clicked",   // keyboard activation (Alt+letter, Space, Enter)
+				G_CALLBACK (_guiGtkMenuCascadeButton_clickedCallback), G_OBJECT (my d_widget), G_CONNECT_SWAPPED);
 		gtk_menu_attach_to_widget (GTK_MENU (my d_widget), GTK_WIDGET (my d_cascadeButton -> d_widget), nullptr);
 		gtk_button_set_alignment (GTK_BUTTON (my d_cascadeButton -> d_widget), 0.5f, 0.5f);
 		_GuiObject_setUserData (my d_widget, me.get());
