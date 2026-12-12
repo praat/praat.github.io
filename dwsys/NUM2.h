@@ -312,7 +312,7 @@ autoMAT newMATlowerCholeslyInverse_fromLowerCholesky (constMAT const& m);
 /* 
 	Pre: matrices must be square.
 */
-autoMAT newMATsymmetricPositiveDefinte_inverse (constMAT m);
+autoMAT newMATsymmetricPositiveDefinite_inverse (constMAT m);
 autoMAT newMATsymmetric_inverse (constMAT m);
 autoMAT newMATinverse (constMAT m);
 

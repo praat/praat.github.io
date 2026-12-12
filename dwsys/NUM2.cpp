@@ -359,7 +359,7 @@ autoMAT newMATinverse_fromLowerCholeskyInverse (constMAT m) {
 	return result;
 }
 
-autoMAT newMATsymmetricPositiveDefinte_inverse (constMAT m) {
+autoMAT newMATsymmetricPositiveDefinite_inverse (constMAT m) {
 	autoMAT inverse;
 	try {
 		if (m.nrow == 1) {
