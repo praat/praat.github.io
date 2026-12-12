@@ -5639,7 +5639,7 @@ DO
 FORM (CREATE_ONE__Sound_createAsSlepian0, U"Sound: Create as Slepian0", nullptr) {
 	WORD (name, U"Name", U"slepian0")
 	Sound_create_addCommonFields (startTime, endTime, samplingFrequency)
-	REAL (halfBandwidth, U"Half Bandwidth (Hz)", U"150.0")
+	POSITIVE (halfBandwidth, U"Half Bandwidth (Hz)", U"150.0")
 	OK
 DO
 	CREATE_ONE
@@ -5648,6 +5648,7 @@ DO
 		autoSound result = Sound_createSlepian (duration, samplingFrequency, halfBandwidth);
 	CREATE_ONE_END (name)
 }
+
 FORM (GRAPHICS_EACH__Sound_drawWhere, U"Sound: Draw where", U"Sound: Draw where...") {
 	praat_TimeFunction_RANGE (fromTime, toTime)
 	REAL (ymin, U"left Vertical range", U"0.0")

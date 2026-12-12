@@ -207,8 +207,7 @@ autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, 
 autoVEC windowShape_VEC (kSound_windowShape windowShape, integer size);
 void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window);
 
-autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double halfBandwidth,
-	integer maxIterations = 500, double tolerance = 1e-12);
+autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double halfBandwidth);
 
 autoSound Sound_resampleAndOrPreemphasize (constSound me, double maximumFrequency, integer depth, double preEmphasisFrequency);
 
