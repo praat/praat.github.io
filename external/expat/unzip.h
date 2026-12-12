@@ -42,6 +42,15 @@
 #ifndef _unz64_H
 #define _unz64_H
 
+/*
+	20261211: Praat: 
+	no support for encrypted zip files (and no crypt.h), so that no -DNOUNCRYPT
+	compiler switch is needed. unzip.c includes this header before its first use of NOUNCRYPT. 
+*/
+#ifndef NOUNCRYPT
+	#define NOUNCRYPT
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
