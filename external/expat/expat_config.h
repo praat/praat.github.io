@@ -42,18 +42,13 @@
 #define XML_CONTEXT_BYTES  1024
 
 /*
-	Entropy source for the hash salt; exactly one family per platform.
-   _WIN32 needs nothing here: xmlparse.c then uses rand_s() from random_rand_s.c.
+	Entropy source for the hash salt (SipHash key against hash flooding, CVE-2012-0876):
+	Praat's own random generator, the same on all platforms.
+	The patched generate_hash_secret_salt() in xmlparse.c then calls
+	praat_expat_fillHashSalt() (dwtools/Table_extensions.cpp),
+	so none of the platform-dependent random_*.c files is needed.
 */
-#if defined (_WIN32)
-	/* rand_s */
-#elif defined (__APPLE__) || defined (__FreeBSD__) || defined (__OpenBSD__) || defined (__NetBSD__)
-	#define HAVE_ARC4RANDOM_BUF  1
-#elif defined (__linux__)
-	#define HAVE_GETRANDOM  1      /* glibc >= 2.25 */
-	#define XML_DEV_URANDOM  1     /* fallback if getrandom() fails */
-#else
-	#define XML_DEV_URANDOM  1
-#endif
+
+#define XML_PRAAT_ENTROPY  1
 
 #endif /* EXPAT_CONFIG_H */

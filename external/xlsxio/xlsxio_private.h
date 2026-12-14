@@ -1,6 +1,16 @@
 #ifndef INCLUDED_XLSXIO_PRIVATE_H
 #define INCLUDED_XLSXIO_PRIVATE_H
 
+/*
+	20261211 Praat:
+	always use the bundled minizip (external/expat/unzip.c), so that no -DUSE_MINIZIP
+	compiler switch is needed. This header is the first #include of both xlsxio_read.c
+	and xlsxio_read_sharedstrings.c, so it is seen before xlsxio_read.c tests USE_MINIZIP.
+*/
+#if ! defined (USE_MINIZIP) && ! defined (USE_MINIZIP_NG) && ! defined (USE_LIBZIP)
+	#define USE_MINIZIP  1
+#endif
+
 #if defined(_MSC_VER) || (defined(__MINGW32__) && !defined(__MINGW64__))
 #define strcasecmp _stricmp
 #endif

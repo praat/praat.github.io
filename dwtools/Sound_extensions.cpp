@@ -36,6 +36,7 @@
 #include "Ltas.h"
 #include "Manipulation.h"
 #include "NUMcomplex.h"
+#include "NUMlapack.h"
 #include "melder.h"
 #include "../external/vorbis/vorbis_codec.h"
 #include "../external/vorbis/vorbisfile.h"
@@ -812,12 +813,7 @@ autoSound Sound_createGaussian (double windowDuration, double samplingFrequency)
 	try {
 		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
 		VEC s = my z.row (1);
-		const double imid = 0.5 * (my nx + 1), edge = exp (-12.0);
-		for (integer i = 1; i <= my nx; i ++) {
-			const double phase = (i - imid) / my nx; // conforms to standard
-			// const double phase = (i - imid) / (my nx + 1); // behaviour <= 6.4.23
-			s [i] = (exp (-48.0 * phase * phase) - edge) / (1 - edge);
-		}
+		windowShape_into_VEC (kSound_windowShape::GAUSSIAN_2, my z [1]);
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"Sound not created from Gaussian function.");
@@ -827,9 +823,7 @@ autoSound Sound_createGaussian (double windowDuration, double samplingFrequency)
 autoSound Sound_createHamming (double windowDuration, double samplingFrequency) {
 	try {
 		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
-		const double p = NUM2pi / (my nx - 1);
-		for (integer i = 1; i <= my nx; i ++)
-			my z [1] [i] = 0.54 - 0.46 * cos ((i - 1) * p);
+		windowShape_into_VEC (kSound_windowShape::HAMMING, my z [1]);
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"Sound not created from Hamming function.");
@@ -2801,6 +2795,83 @@ void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window) {
 			break;
 		default:
 			inout_window  <<=  1.0;
+	}
+}
+/*
+	The first Slepian window (DPSS order 0) is the time-limited sequence with the most energy in the band |f| ≤ W.
+	The first Slepian window of length n with half bandwidth W (cycles per sample),
+	computed as the eigenvector belonging to the largest eigenvalue of the symmetric tridiagonal
+	matrix T that commutes with the time-and-band-limiting operator (Slepian 1978, Percival & Walden 1993, 8.3):
+		T [i] [i]     = ((n + 1 - 2 i) / 2)^2 cos (2 pi W),	i = 1 .. n
+		T [i] [i + 1] = T [i + 1] [i] = i (n - i) / 2,		i = 1 .. n - 1
+	The first sequence is even, h [i] = h [n + 1 - i], so we only solve for the first m = (n + 1) / 2 elements (Sanchez 1977);
+	the largest eigenvalue of the folded m x m matrix belongs to the first DPSS:
+		n even (m = n / 2): Te [m] [m] = T [m] [m] + T [m] [m + 1]
+		n odd  (m = (n + 1) / 2, centre sample): Te [m - 1] [m] = sqrt (2) T [m - 1] [m],
+			with eigenvector element z [m] = h [m] / sqrt (2)
+	NUMlapack_dstevr with range "I" and il = iu = m (m > 1) does bisection (dstebz) for that single eigenvalue
+	followed by inverse iteration (dstein) for its eigenvector: O(m) memory and O(m) time per iteration.
+	Result is symmetric, positive and has peak 1.
+ */
+autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double halfBandwidth) {
+	Melder_assert (n > 0);
+	Melder_assert (halfBandwidth > 0.0 && halfBandwidth < 0.5 * samplingFrequency);
+	autoVEC window = raw_VEC (n);
+	if (n == 1) {
+		window [1] = 1.0;
+		return window;
+ 	}
+	const double w = halfBandwidth / samplingFrequency;   // cycles per sample
+	const double cos2piw = cos (2.0 * NUMpi * w);
+	const bool nIsOdd = ( n % 2 == 1 );
+	const integer m = (n + 1) / 2;
+	autoVEC d = raw_VEC (m), e = zero_VEC (m);   // e [1 .. m - 1] is the off-diagonal, e [m] is only workspace
+	for (integer i = 1; i <= m; i ++) {
+		const double x = 0.5 * double (n + 1 - 2 * i);
+		d [i] = x * x * cos2piw;
+	}
+	for (integer i = 1; i < m; i ++)
+		e [i] = 0.5 * double (i) * double (n - i);
+	if (nIsOdd)
+		e [m - 1] *= NUMsqrt2;   // d [m] is already 0
+	else
+		d [m] += 0.5 * double (m) * double (n - m);   // + T [m] [m + 1]
+
+	autoVEC z = raw_VEC (m), eigenvalue = raw_VEC (m);
+	autoVEC work = raw_VEC (20 * m);
+	autoINTVEC iwork = raw_INTVEC (10 * m), isuppz = raw_INTVEC (2 * m);
+	integer numberOfEigenvaluesFound, info;
+	const double abstol = 2.0 * NUMlapack_dlamch_ ("Safe minimum");   // most accurate bisection
+	NUMlapack_dstevr ("V", "I", m, & d [1], & e [1], 0.0, 0.0, m, m, abstol, & numberOfEigenvaluesFound,
+		& eigenvalue [1], & z [1], m, & isuppz [1], & work [1], 20 * m, & iwork [1], 10 * m, & info);
+	Melder_require (info == 0 && numberOfEigenvaluesFound == 1,
+		U"VEC_firstSlepianWindow: dstevr failed (info = ", info, U").");
+	if (nIsOdd)
+		z [m] *= NUMsqrt2;
+
+	
+	/*
+		Unfold, and scale such that the peak (at the centre for the first DPSS) is +1; this also fixes the sign.
+	*/
+	double peak = 0.0;
+	for (integer i = 1; i <= m; i ++)
+		if (fabs (z [i]) > fabs (peak))
+			peak = z [i];
+	Melder_require (peak != 0.0,
+		U"VEC_firstSlepianWindow: degenerate eigenvector.");
+	for (integer i = 1; i <= m; i ++)
+		window [i] = window [n + 1 - i] = z [i] / peak;
+	return window;
+}
+
+autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, double halfBandwidth) {
+	try {
+		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
+		autoVEC slepian = VEC_firstSlepianWindow (my nx, samplingFrequency, halfBandwidth);
+		my z.row (1)  <<=  slepian.all();
+		return me;
+	} catch (MelderError) {
+		Melder_throw (U"Sound not created from Slepian function.");
 	}
 }
 

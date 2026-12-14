@@ -1,10 +1,12 @@
 # Makefile of the library "external/expat"
-# David Weenink, 24 November 2026
+# David Weenink, 14 December 2026
 
-CPPFLAGS += -I ../../melder -I ../zlib -DNOUNCRYPT
+CPPFLAGS += -I ../../melder -I ../zlib
 
-OBJECTS = random_arc4random.o random_arc4random_buf.o random_dev_urandom.o random_getentropy.o \
-	random_getrandom.o random_rand_s.o xcs.o xmlparse.o xmlrole.o xmltok.o \
+# The hash salt comes from Praat's NUMrandom (XML_PRAAT_ENTROPY in expat_config.h),
+# so none of expat's platform-dependent random_*.c files is compiled.
+# xmltok_impl.c and xmltok_ns.c are #included by xmltok.c and must not be compiled separately.
+OBJECTS = xcs.o xmlparse.o xmlrole.o xmltok.o \
 	unzip.o ioapi.o
 
 .PHONY: all clean
