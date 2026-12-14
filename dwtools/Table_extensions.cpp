@@ -56,6 +56,27 @@ using autoXLSXReader = std::unique_ptr <std::remove_pointer_t <xlsxioreader>, _x
 using autoXLSXSheet = std::unique_ptr <std::remove_pointer_t <xlsxioreadersheet>, _xlsxSheet_deleter>;
 using autoXLSXString = std::unique_ptr <char, _xlsxString_deleter>;
 
+/*
+	Called by expat's generate_hash_secret_salt() (external/expat/xmlparse.c, XML_PRAAT_ENTROPY),
+	once for every XML parser, to fill the 16-byte SipHash key that protects
+	expat's hash tables against hash flooding (CVE-2012-0876).
+	This replaces expat's platform-dependent entropy sources (getrandom, arc4random_buf, rand_s, /dev/urandom).
+
+	We use the spare random channel, so that reading an xlsx file does not change the random sequence
+	of the channel in which scripts run (channel 0): a script that called
+	random_initializeWithSeedUnsafelyButPredictably() keeps getting the same numbers
+	whether or not it reads xlsx files in between.
+	Not thread-safe if several threads read xlsx files at the same time (they would share channel 402).
+ */
+extern "C" void praat_expat_fillHashSalt (void *target, size_t count) {
+	const integer savedChannel = NUMrandom_getChannel ();
+	NUMrandom_useSpareChannel ();
+	unsigned char *bytes = (unsigned char *) target;
+	for (size_t ibyte = 0; ibyte < count; ibyte ++)
+		bytes [ibyte] = (unsigned char) NUMrandomInteger (0, 255);
+	NUMrandom_setChannel (savedChannel);
+}
+
 static void xlsx_throwIfError (conststring32 context) {
 	const char *error = xlsxioread_get_last_error ();
 	if (error && error [0] != '\0') {

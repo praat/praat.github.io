@@ -152,14 +152,23 @@
 #  include "random_getrandom.h"
 #endif /* defined(HAVE_GETRANDOM) || defined(HAVE_SYSCALL_GETRANDOM) */
 
-#if defined(_WIN32)
+#if defined(_WIN32) && ! defined(XML_PRAAT_ENTROPY)
 #  include "random_rand_s.h"
 #endif /* defined(_WIN32) */
+	
+#if defined(XML_PRAAT_ENTROPY)
+	/*
+		Praat: fills the 16-byte hash salt from Praat's own random generator (NUMrandom),
+	on all platforms; defined with C linkage in dwtools/Table_extensions.cpp. djmw 20261214
+	*/
+	void praat_expat_fillHashSalt(void *target, size_t count);
+#endif /* defined(XML_PRAAT_ENTROPY) */
 
 #if ! defined(HAVE_GETRANDOM) && ! defined(HAVE_SYSCALL_GETRANDOM)             \
     && ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM)            \
     && ! defined(HAVE_GETENTROPY) && ! defined(XML_DEV_URANDOM)                \
-    && ! defined(_WIN32) && ! defined(XML_POOR_ENTROPY)
+    && ! defined(_WIN32) && ! defined(XML_POOR_ENTROPY)                        \
+    && ! defined (XML_PRAAT_ENTROPY)
 #  error You do not have support for any sources of high quality entropy \
     enabled.  For end user security, that is probably not what you want. \
     \
@@ -1102,7 +1111,7 @@ static const XML_Char implicitContext[]
        ASCII_s,     ASCII_p,     ASCII_a,      ASCII_c,      ASCII_e,
        '\0'};
 
-#if ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM)
+#if ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM) && ! defined(XML_PRAAT_ENTROPY)
 
 static unsigned long
 gather_time_entropy(void) {
@@ -1127,7 +1136,7 @@ gather_time_entropy(void) {
 #  endif
 }
 
-#endif /* ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM) */
+#endif /* ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM) && ! defined(XML_PRAAT_ENTROPY) */
 
 static struct sipkey
 ENTROPY_DEBUG(const char *label, struct sipkey entropy_128) {
@@ -1145,8 +1154,13 @@ static struct sipkey
 generate_hash_secret_salt(void) {
   struct sipkey entropy;
 
-  /* "Failproof" high quality providers: */
-#if defined(HAVE_ARC4RANDOM_BUF)
+#if defined(XML_PRAAT_ENTROPY)
+	praat_expat_fillHashSalt (&entropy, sizeof(entropy));
+	return ENTROPY_DEBUG ("Praat NUMrandom", entropy);
+
+	/* "Failproof" high quality providers: */
+
+#elif defined(HAVE_ARC4RANDOM_BUF)
   writeRandomBytes_arc4random_buf(&entropy, sizeof(entropy));
   return ENTROPY_DEBUG("arc4random_buf", entropy);
 #elif defined(HAVE_ARC4RANDOM)
