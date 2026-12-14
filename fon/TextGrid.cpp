@@ -306,6 +306,14 @@ void structTextGrid :: v_repair () {
 			IntervalTier tier = static_cast <IntervalTier> (anyTier);
 			if (tier -> intervals.size == 0)
 				IntervalTier_addInterval_raw (tier, tier -> xmin, tier -> xmax, U"");
+			else {
+				for (integer iinterval = 1; iinterval < /* mutating */ tier -> intervals.size; iinterval ++) {
+					const constTextInterval currentInterval = tier -> intervals.at [iinterval];
+					const constTextInterval nextInterval = tier -> intervals.at [iinterval + 1];
+					if (currentInterval -> xmax < nextInterval -> xmin)
+						IntervalTier_addInterval_raw (tier, currentInterval -> xmax, nextInterval -> xmin, U"");
+				}
+			}
 		}
 	}
 }

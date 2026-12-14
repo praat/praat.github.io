@@ -1,6 +1,6 @@
 /* TextGrid_Sound.cpp
  *
- * Copyright (C) 1992-2020,2022,2024,2025 Paul Boersma
+ * Copyright (C) 1992-2020,2022,2024-2026 Paul Boersma
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -1439,6 +1439,7 @@ autoTextGrid TextGrid_Sound_readFromCorpusGesprokenNederlands (conststring32 sou
 		autoTextGrid me = TextGrids_merge (& textgrids, true);
 		for (integer itier = 1; itier <= my tiers->size; itier ++)
 			TextGrid_setTierName (me.get(), itier, replace_STR (my tiers->at [itier] -> name.get(), U"_", U"/", 0).get());
+		TextGrid_checkInvariants_e (me.get(), true);
 
 		if (out_sound)
 			Thing_setName (out_sound->get(), baseName.get());

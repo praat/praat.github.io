@@ -26,7 +26,7 @@
 #include "TextGridEditor.h"
 #include "TextGrid_extensions.h"
 #include "TextGrid_Sound.h"
-#include "TIMITCorpus.h"
+#include "../dwtools/TIMITCorpus.h"
 #include "WordList.h"
 
 #include "praat_TimeTier.h"
