@@ -288,11 +288,10 @@ void Eigen_initFromSymmetricTridiagonal (Eigen me, constVEC const& diagonal, con
 	
 	Melder_assert (diagonal.size == my dimension);
 	Melder_assert (offDiagonal.size >= my dimension - 1);
-	const char *jobz = "V", *safe = "S";
 	const char *range = ( my numberOfEigenvalues < my dimension ? "I" : "A" );
 	const integer evLeadingDimension = my dimension;
 	const integer lwork = 20 * my dimension, liwork = 10 * my dimension;
-	const double vl = 0.0, vu = 0.0, abstol = 2.0 * dlamch_ (safe);
+	const double vl = 0.0, vu = 0.0, abstol = 2.0 * dlamch_ ("S");
 	autoVEC work = raw_VEC (lwork);
 	autoINTVEC iwork = raw_INTVEC (liwork), isuppz = raw_INTVEC (2 * my numberOfEigenvalues);
 	autoVEC diagonalCopy = copy_VEC (diagonal), offDiagonalCopy = copy_VEC (offDiagonal);
@@ -313,7 +312,7 @@ void Eigen_initFromSymmetricTridiagonal (Eigen me, constVEC const& diagonal, con
 		ilow = my dimension - my numberOfEigenvalues + 1;
 		iup = ilow + my numberOfEigenvalues - 1;
 	}
-	(void) NUMlapack_dstevr (jobz, range, my dimension, & diagonalCopy [1], & offDiagonalCopy [1],
+	(void) NUMlapack_dstevr ("V", range, my dimension, & diagonalCopy [1], & offDiagonalCopy [1],
 		vl, vu, ilow, iup, abstol, & numberOfEigenvaluesFound, & eigenvalues [1],
 		& my eigenvectors [1][1], evLeadingDimension, & isuppz [1], & work [1], lwork,
 		& iwork [1], liwork, & info);
@@ -443,12 +442,12 @@ integer Eigen_getDimensionOfFraction (Eigen me, double fraction) {
 void Eigen_sort_special (Eigen me, bool sortAscending) {
 	/*
 		Precondition: The eigenvalues are always sorted.
-		Sort is reverse.
+		Sort is reverse the order.
 	*/
 	Melder_require (my onlyReals,
 		U"Don't know how to sort complex numbers.");
 	bool isAscending = ( my eigenvalues [1] <= my eigenvalues [my numberOfEigenvalues] );
-	if (isAscending != sortAscending) { // reverse 
+	if (isAscending != sortAscending) { // reverse the order.
 		NUMreverseOrder<VEC> (my eigenvalues.get());
 		for (integer i = 1; i <= my numberOfEigenvalues / 2; i ++) {
 			const integer ilast = my numberOfEigenvalues + 1 - i;
