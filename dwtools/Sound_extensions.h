@@ -202,12 +202,6 @@ autoSound Sound_createGaussian (double windowDuration, double samplingFrequency)
 autoSound Sound_createHamming (double windowDuration, double samplingFrequency);
 
 autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, double halfBandwidth);
-/**** the following functions belongs to a numeric library. However there is an unwanted dependency on fon/Sound_enums.h */
-
-autoVEC windowShape_VEC (kSound_windowShape windowShape, integer size);
-void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window);
-
-autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double halfBandwidth);
 
 autoSound Sound_resampleAndOrPreemphasize (constSound me, double maximumFrequency, integer depth, double preEmphasisFrequency);
 
