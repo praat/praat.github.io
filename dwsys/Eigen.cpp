@@ -296,6 +296,10 @@ void Eigen_initFromSymmetricTridiagonal (Eigen me, constVEC const& diagonal, con
 	autoINTVEC iwork = raw_INTVEC (liwork), isuppz = raw_INTVEC (2 * my numberOfEigenvalues);
 	autoVEC diagonalCopy = copy_VEC (diagonal), offDiagonalCopy = copy_VEC (offDiagonal);
 	/*
+		LAPACK is column major: the n x numberOfEigenvectors column-major result
+		is a numberOfEigenvectors x n row-major MAT, i.e. eigenvectors as rows.
+		Eigenvalues come in ascending order.
+
 		LAPACK requires W of dimension N: with range "I", dstebz first stores every eigenvalue it finds
 		in the bisection interval, which can be more than iu - il + 1 (ties or clusters at the boundaries),
 		and only then discards the extra ones. Writing into my eigenvalues directly overflows the heap.
