@@ -296,6 +296,12 @@ void Eigen_initFromSymmetricTridiagonal (Eigen me, constVEC const& diagonal, con
 	autoVEC work = raw_VEC (lwork);
 	autoINTVEC iwork = raw_INTVEC (liwork), isuppz = raw_INTVEC (2 * my numberOfEigenvalues);
 	autoVEC diagonalCopy = copy_VEC (diagonal), offDiagonalCopy = copy_VEC (offDiagonal);
+	/*
+		LAPACK requires W of dimension N: with range "I", dstebz first stores every eigenvalue it finds
+		in the bisection interval, which can be more than iu - il + 1 (ties or clusters at the boundaries),
+		and only then discards the extra ones. Writing into my eigenvalues directly overflows the heap.
+	*/
+	autoVEC eigenvalues = raw_VEC (my dimension);
 	integer numberOfEigenvaluesFound, info = 0;
 	/*
 		Eigenvalues from dstevr are returned in ascending order.
@@ -308,7 +314,7 @@ void Eigen_initFromSymmetricTridiagonal (Eigen me, constVEC const& diagonal, con
 		iup = ilow + my numberOfEigenvalues - 1;
 	}
 	(void) NUMlapack_dstevr (jobz, range, my dimension, & diagonalCopy [1], & offDiagonalCopy [1],
-		vl, vu, ilow, iup, abstol, & numberOfEigenvaluesFound, & my eigenvalues [1],
+		vl, vu, ilow, iup, abstol, & numberOfEigenvaluesFound, & eigenvalues [1],
 		& my eigenvectors [1][1], evLeadingDimension, & isuppz [1], & work [1], lwork,
 		& iwork [1], liwork, & info);
 	Melder_require (info == 0,
@@ -316,6 +322,7 @@ void Eigen_initFromSymmetricTridiagonal (Eigen me, constVEC const& diagonal, con
 	Melder_require (numberOfEigenvaluesFound == my numberOfEigenvalues,
 		U"The number of eigenvalues found (", numberOfEigenvaluesFound, U") differs from the number "
 		"of eigenvalues wanted (", my numberOfEigenvalues, U").");
+	my eigenvalues.all()  <<=  eigenvalues.part (1, my numberOfEigenvalues);
 	Eigen_sort_special (me, sortAscending);
 }
 
