@@ -1,6 +1,6 @@
 /* MAT_numerics.cpp
  *
- * Copyright (C) 2018-2020 David Weenink
+ * Copyright (C) 2018-2020,2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -53,9 +53,10 @@ void symmetricTridiagonal_into_Eigen (VEC const& diagonal, VEC const& offDiagona
 		/*
 			Eigenvalues are returned in ascending order.
 		*/
+		autoVEC eigenvalues = raw_VEC (my dimension);   // LAPACK: W must have dimension N, see Eigen_initFromSymmetricTridiagonal
 		integer numberOfEigenvaluesFound;
 		(void) NUMlapack_dstevr (jobz, range, my dimension, & diagonal [1], & offDiagonal [1],
-			vl, vu, il, iu, abstol, & numberOfEigenvaluesFound, & my eigenvalues [1],
+			vl, vu, il, iu, abstol, & numberOfEigenvaluesFound, & eigenvalues [1],
 			& my eigenvectors [1][1], evLeadingDimension, & isuppz [1], & work [1], lwork,
 			& iwork [1], liwork, & info);
 		Melder_require (info == 0,
@@ -63,6 +64,7 @@ void symmetricTridiagonal_into_Eigen (VEC const& diagonal, VEC const& offDiagona
 		Melder_require (numberOfEigenvaluesFound == my numberOfEigenvalues,
 			U"The number of eigenvalues found (", numberOfEigenvaluesFound, U") differs from the number "
 			"of eigenvalues wanted (", my numberOfEigenvalues, U").");
+		my eigenvalues.all()  <<=  eigenvalues.part (1, my numberOfEigenvalues);
 		Eigen_sort_special (me, false);
 	} catch (MelderError) {
 		Melder_throw (U"symmetricTridiagonal_into_Eigen: not succesful.");

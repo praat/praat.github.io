@@ -20,6 +20,7 @@
 #include "Spectrum_and_MultiSampledSpectrogram.h"
 #include "Sound_and_Spectrum.h"
 #include "Sound_extensions.h"
+#include "SoundFrames.h"
 #include "Spectrum_extensions.h"
 #include "NUM2.h"
 
