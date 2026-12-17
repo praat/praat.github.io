@@ -2710,6 +2710,19 @@ autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, 
 	}
 }
 
+autoSound Sound_createSlepians (double windowDuration, double samplingFrequency, double halfBandwidth, integer number) {
+	try {
+		
+		autoSound me = Sound_createSimple (number, windowDuration, samplingFrequency);
+		const double normalizedSpectralWidth = halfBandwidth / samplingFrequency;
+		autoEigen eigen = getDiscreteProlateSpheroidalSequences (my nx, normalizedSpectralWidth, number);
+		my z.all()  <<=  eigen -> eigenvectors.all();
+		return me;
+	} catch (MelderError) {
+		Melder_throw (U"Sound not created from Slepian functions.");
+	}	
+}
+
 autoSound Sound_resampleAndOrPreemphasize (constSound me, double maximumFrequency, integer depth, double preEmphasisFrequency) {
 	try {
 		const double nyquistFrequency = 0.5 / my dx;

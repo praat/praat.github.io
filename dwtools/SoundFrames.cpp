@@ -350,8 +350,13 @@ autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, dou
 		const bool nIsOdd = ( n % 2 == 1 );
 		const integer m = (n + 1) / 2;
 		const integer numberOfEven = (numberOfDPSS + 1) / 2, numberOfOdd = numberOfDPSS / 2;
-		auto diagonal = [&] (integer i) { const double x = 0.5 * double (n + 1 - 2 * i); return x * x * cos2piw; };
-		auto offDiagonal = [&] (integer i) { return 0.5 * double (i) * double (n - i); };   // T [i] [i + 1]
+		auto diagonal = [&] (integer i) { 
+			const double x = 0.5 * double (n + 1 - 2 * i);
+			return x * x * cos2piw;
+		};
+		auto offDiagonal = [&] (integer i) {
+			return 0.5 * double (i) * double (n - i);
+		};   // T [i] [i + 1]
 
 		autoEigen dpss = Eigen_create (numberOfDPSS, n);
 		VEC eigenvalues = dpss -> eigenvalues.get();
@@ -369,7 +374,7 @@ autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, dou
 					e [m - 1] *= NUMsqrt2;
 			} else
 				d [m] += offDiagonal (m);
-			autoEigen z = Eigen_create (numberOfEven, n);
+			autoEigen z = Eigen_create (numberOfEven, m);
 			Eigen_initFromSymmetricTridiagonal  (z.get(), d.get(), e.get(), false);
 			for (integer j = 1; j <= numberOfEven; j ++) {
 				VEC h = dpss -> eigenvectors.row (2 * j - 1);
@@ -393,7 +398,7 @@ autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, dou
 				e [i] = offDiagonal (i);
 			if (! nIsOdd)
 				d [mOdd] -= offDiagonal (mOdd);
-			autoEigen z = Eigen_create (numberOfOdd, n);
+			autoEigen z = Eigen_create (numberOfOdd, mOdd);
 			Eigen_initFromSymmetricTridiagonal  (z.get(), d.get(), e.get(), false);
 			for (integer j = 1; j <= numberOfOdd; j ++) {
 				VEC h = dpss -> eigenvectors.row (2 * j);
