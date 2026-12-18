@@ -5660,7 +5660,7 @@ DO
 		Sound_create_checkCommonFields (startTime, endTime, samplingFrequency);
 		double duration = endTime - startTime;
 		autoSound result = Sound_createSlepians (numberOfChannels, duration, samplingFrequency, halfBandwidth);
-	CREATE_ONE_END (name, numberOfChannels)
+	CREATE_ONE_END (name)
 }
 
 FORM (GRAPHICS_EACH__Sound_drawWhere, U"Sound: Draw where", U"Sound: Draw where...") {
