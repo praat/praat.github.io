@@ -203,7 +203,7 @@ autoSound Sound_createHamming (double windowDuration, double samplingFrequency);
 
 autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, double halfBandwidth);
 
-autoSound Sound_createSlepians (double windowDuration, double samplingFrequency, double halfBandwidth, integer number);
+autoSound Sound_createSlepians (integer number, double windowDuration, double samplingFrequency, double halfBandwidth);
 
 autoSound Sound_resampleAndOrPreemphasize (constSound me, double maximumFrequency, integer depth, double preEmphasisFrequency);
 

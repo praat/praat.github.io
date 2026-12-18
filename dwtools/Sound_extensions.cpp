@@ -2710,7 +2710,7 @@ autoSound Sound_createSlepian (double windowDuration, double samplingFrequency, 
 	}
 }
 
-autoSound Sound_createSlepians (double windowDuration, double samplingFrequency, double halfBandwidth, integer number) {
+autoSound Sound_createSlepians (integer number, double windowDuration, double samplingFrequency, double halfBandwidth) {
 	try {
 		
 		autoSound me = Sound_createSimple (number, windowDuration, samplingFrequency);

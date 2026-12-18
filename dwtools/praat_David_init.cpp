@@ -5651,15 +5651,15 @@ DO
 
 FORM (CREATE_ONE__Sound_createAsSlepians, U"Sound: Create as Slepians", nullptr) {
 	WORD (name, U"Name", U"slepians")
+	NATURAL (numberOfChannels, U"Number of channels", U"5")
 	Sound_create_addCommonFields (startTime, endTime, samplingFrequency)
 	POSITIVE (halfBandwidth, U"Half Bandwidth (Hz)", U"150.0")
-	NATURAL (numberOfChannels, U"Number of channels", U"5")
 	OK
 DO
 	CREATE_ONE
 		Sound_create_checkCommonFields (startTime, endTime, samplingFrequency);
 		double duration = endTime - startTime;
-		autoSound result = Sound_createSlepians (duration, samplingFrequency, halfBandwidth, numberOfChannels);
+		autoSound result = Sound_createSlepians (numberOfChannels, duration, samplingFrequency, halfBandwidth);
 	CREATE_ONE_END (name, numberOfChannels)
 }
 
