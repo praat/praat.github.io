@@ -64,7 +64,7 @@ static void Sound_to_LPC_common_e (constSound inputSound, int predictionOrder, d
 
 /*********************** Autocorrelation method *************************************************************/
 
-void soundFrameIntoLPCFrame_auto (VEC soundFrame, LPC_Frame lpcFrame, VEC a, VEC r, VEC rc, integer& info) {
+static void soundFrameIntoLPCFrame_auto (VEC soundFrame, LPC_Frame lpcFrame, VEC a, VEC r, VEC rc, integer& info) {
 	integer order = lpcFrame -> nCoefficients, orderp1 = order + 1;
 	Melder_assert (a.size >= orderp1);
 	Melder_assert (r.size >= orderp1);
@@ -146,7 +146,7 @@ autoLPC Sound_to_LPC_auto (constSound me, int predictionOrder, double effectiveA
 
 /*********************** Covariance method *************************************************************/
 
-void soundFrameIntoLPCFrame_covar (VEC soundFrame, LPC_Frame lpcFrame, VEC a, VEC b, VEC grc, VEC beta, VEC cc, integer & info) {
+static void soundFrameIntoLPCFrame_covar (VEC soundFrame, LPC_Frame lpcFrame, VEC a, VEC b, VEC grc, VEC beta, VEC cc, integer & info) {
 	const integer n = soundFrame.size, order = lpcFrame -> nCoefficients;
 
 	if (lpcFrame -> nCoefficients == 0) {
@@ -375,7 +375,7 @@ autoLPC Sound_to_LPC_burg (constSound me, int predictionOrder, double effectiveA
 
 /*********************** Marple method *************************************************************/
 
-void soundFrameIntoLPCFrame_marple (VEC soundFrame, LPC_Frame lpcFrame, VEC c, VEC d, VEC r,
+static void soundFrameIntoLPCFrame_marple (VEC soundFrame, LPC_Frame lpcFrame, VEC c, VEC d, VEC r,
 	double tol1, double tol2, integer& info)
 {
 	const integer mmax = lpcFrame -> nCoefficients, n = soundFrame.size;
