@@ -2,7 +2,7 @@
 #define _SoundFrames_h_
 /* SoundFrames.h
  *
- * Copyright (C) 2024-2025 David Weenink
+ * Copyright (C) 2024-2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -47,14 +47,14 @@ inline double getPhysicalAnalysisWidth (double effectiveAnalysisWidth, kSound_wi
 Thing_define (SoundFrames, Thing) {
 
 	constSound inputSound;
-	mutableSampled output;					// needed for the x1, dx, nx
-	double physicalAnalysisWidth;			// depends on the effectiveAnalysiswidth and the window window shape
-	integer soundFrameSize; 				// deoends on the physicalAnalysisWidth and the samplingFrequency of the Sound
-	autoSound frameAsSound;					// the (possibly multichannel) frame
-	autoVEC windowFunction;					// the actual window used of size soundFrameSize
-	autoVEC soundFrame;						// convenience: average of the channels
-	kSound_windowShape windowShape;			// Type: Rectangular, Triangular, Hamming, etc..
-	bool subtractChannelMean = true;		// if true: frame mean of channel will be subtracted before windowing
+	mutableSampled output;                  // needed for the x1, dx, nx
+	double physicalAnalysisWidth;           // depends on the effectiveAnalysiswidth and the window shape
+	integer soundFrameSize;                 // depends on the physicalAnalysisWidth and the samplingFrequency of the Sound
+	autoSound frameAsSound;                 // the (possibly multichannel) frame
+	autoVEC windowFunction;                 // the actual window used of size soundFrameSize
+	autoVEC soundFrame;                     // convenience: average of the channels
+	kSound_windowShape windowShape;         // Type: Rectangular, Triangular, Hamming, etc..
+	bool subtractChannelMean = true;        // if true: frame mean of channel will be subtracted before windowing
 	/*
 		Many analyses also need the one-sided power spectrum.
 		The type of spectrum is determined by the interpolationFactor:
@@ -66,19 +66,19 @@ Thing_define (SoundFrames, Thing) {
 			interpolationFactor = 4 : FFT power spectrum: nfft3 = 4 * nfft1
 	*/
 	integer interpolationFactor = 1;
-	integer numberOfFourierSamples;			// depends on interpolationFactor
-	autoVEC fourierSamples;					// size: numberOfFourierSamples
-	autoVEC fourierSamples_channel;			// size: numberOfFourierSamples; buffer for multi-channel sounds
-	autoNUMFourierTable fourierTable;		// size: numberOfFourierSamples;
-	integer numberOfFrequencies;			// numberOfFourierSamples / 2 + 1;
-	autoVEC onesidedPowerSpectrum;			// size: numberOfFrequencies
+	integer numberOfFourierSamples;         // depends on interpolationFactor
+	autoVEC fourierSamples;                 // size: numberOfFourierSamples
+	autoVEC fourierSamples_channel;         // size: numberOfFourierSamples; buffer for multi-channel sounds
+	autoNUMFourierTable fourierTable;       // size: numberOfFourierSamples;
+	integer numberOfFrequencies;            // numberOfFourierSamples / 2 + 1;
+	autoVEC onesidedPowerSpectrum;          // size: numberOfFrequencies
 
 private:
-	
+
 	void initCommon (kSound_windowShape windowShape, bool subtractFrameMean, integer interpolationFactor);
-	
+
 	void soundFrameToPower_channelAveraged ();
-	
+
 public:
 	/*
 		In normal cases we need the sampling (x1, dx, nx) of the output Sampled:
@@ -86,19 +86,18 @@ public:
 	*/
 	void init_fixedSampling (constSound input, mutableSampled output, double effectiveAnalysisWidth,
 		kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
-	
+
 	/*
 		For special cases the output sampling from the input parameters,
 	*/
 	void init (constSound input, double timeStep, double effectiveAnalysisWidth,
 		kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
-	
+
 	Sound getSoundFrame (integer iframe);
-	
+
 	VEC getMonoSoundFrame (integer iframe);
-	
+
 	VEC getOneSidedPowerSpectrum (integer iframe);
-	
 };
 
 autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, double effectiveAnalysisWidth,

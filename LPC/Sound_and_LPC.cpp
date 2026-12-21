@@ -30,7 +30,9 @@ void checkLPCAnalysisParameters_e (double sound_dx, integer sound_nx, double phy
 		U"Your sound is shorter than two window lengths. "
 		"Either your sound is too short or your window is too long."
 	);
-	// we round the minimum duration to be able to use asserterror in testing scripts.
+	/*
+		We round the minimum duration to be able to use asserterror in testing scripts.
+	*/
 	conststring32 minimumDurationRounded = Melder_fixed (predictionOrder * sound_dx , 5);
 	const integer approximateNumberOfSamplesPerWindow = Melder_iroundDown (physicalAnalysisWidth / sound_dx);
 	Melder_require (approximateNumberOfSamplesPerWindow > predictionOrder,
@@ -46,12 +48,12 @@ static void Sound_to_LPC_common_e (constSound inputSound, int predictionOrder, d
 	try {
 		const double physicalAnalysisWidth = getPhysicalAnalysisWidth2 (effectiveAnalysisWidth, kSound_windowShape::GAUSSIAN_2);
 		checkLPCAnalysisParameters_e (inputSound -> dx, inputSound -> nx, physicalAnalysisWidth, predictionOrder);
-		integer numberOfFrames;
-		double t1;
 		autoSound sound = Data_copy (inputSound);
-		if (preEmphasisFrequency > 0) // TODO check 
+		if (preEmphasisFrequency > 0.0)   // TODO: check
 			Sound_preEmphasize_inplace (sound.get(), preEmphasisFrequency);
 		outputSound = sound.move();
+		integer numberOfFrames;
+		double t1;
 		Sampled_shortTermAnalysis (outputSound.get(), physicalAnalysisWidth, dt, & numberOfFrames, & t1);
 		autoLPC lpc = LPC_createCompletelyInitialized (outputSound -> xmin, outputSound -> xmax, numberOfFrames, dt, t1, predictionOrder, outputSound -> dx);
 		outputLPC = lpc.move();
@@ -69,7 +71,7 @@ void soundFrameIntoLPCFrame_auto (VEC soundFrame, LPC_Frame lpcFrame, VEC a, VEC
 	Melder_assert (rc.size >= orderp1);
 	info = 0;
 	/*
-		Compute the autocorrelations
+		Compute the autocorrelations.
 	*/
 	VEC x = soundFrame;
 	for (integer i = 1; i <= orderp1; i ++)
@@ -121,7 +123,7 @@ void Sound_into_LPC_auto (constSound me, mutableLPC outputLPC, double effectiveA
 		autoVEC r = raw_VEC (order + 1);
 		autoVEC rc = raw_VEC (order + 1);
 		autoSoundFrames soundFrames = SoundFrames_create (me, outputLPC, effectiveAnalysisWidth,
-			kSound_windowShape::GAUSSIAN_2, true, -1);
+				kSound_windowShape::GAUSSIAN_2, true, -1);
 		MelderThread_FOR (iframe) {
 			const LPC_Frame lpcFrame = & outputLPC -> d_frames [iframe];
 			VEC soundFrame = soundFrames -> getMonoSoundFrame (iframe);
