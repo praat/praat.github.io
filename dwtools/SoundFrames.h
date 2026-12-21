@@ -105,7 +105,7 @@ autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, dou
 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
 
 autoSoundFrames SoundFrames_create (constSound input, double timeStep, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
+	kSound_windowShape windowShape, bool subtractChannelMean);
 
 #if 0
 Thing_define (SoundFrameIntoSpectrum, SoundFrames) {
