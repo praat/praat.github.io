@@ -121,7 +121,10 @@ inline integer Melder_iroundUpToPowerOfTwo (integer n) {
 
 inline double integer_to_double_a (integer n) {
 	Melder_assert (n >= INT54_MIN && n <= INT54_MAX);
-	return (double) n;
+	return static_cast <double> (n);
+}
+inline double integer_to_double_lossy (integer n) {
+	return static_cast <double> (n);
 }
 
 inline integer integer_abs (integer n) {

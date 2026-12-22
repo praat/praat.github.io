@@ -65,17 +65,17 @@ void structSound :: v1_info () {
 		MelderInfo_writeLine (U"Amplitude:");
 		MelderInfo_writeLine (U"   Minimum: ", Melder_single (minimum_Pa), U" Pascal");
 		MelderInfo_writeLine (U"   Maximum: ", Melder_single (maximum_Pa), U" Pascal");
-		const double mean_Pa = (double) sum_Pa / numberOfCells;
+		const double mean_Pa = (double) sum_Pa / integer_to_double_lossy (numberOfCells);
 		MelderInfo_writeLine (U"   Mean: ", Melder_single (mean_Pa), U" Pascal");
-		const double meanSquare_Pa2 = (double) sumOfSquares_Pa2 / numberOfCells;
+		const double meanSquare_Pa2 = (double) sumOfSquares_Pa2 / integer_to_double_lossy (numberOfCells);
 		const double rootMeanSquare_Pa = sqrt (meanSquare_Pa2);
 		MelderInfo_writeLine (U"   Root-mean-square: ", Melder_single (rootMeanSquare_Pa), U" Pascal");
-		const double energy_Pa2s = (double) sumOfSquares_Pa2 * our dx / our ny;   // Pa2 s = kg2 m-2 s-3
+		const double energy_Pa2s = (double) sumOfSquares_Pa2 * our dx / integer_to_double_lossy (our ny);   // Pa2 s = kg2 m-2 s-3
 		MelderInfo_write (U"Total energy: ", Melder_single (energy_Pa2s), U" Pascal\u00B2 sec");
 		const double rho_c = 400.0;   // rho = 1.14 kg m-3; c = 353 m s-1; [rho c] = kg m-2 s-1
 		const double energy_J_m2 = energy_Pa2s / rho_c;   // kg s-2 = Joule m-2
 		MelderInfo_writeLine (U" (energy in air: ", Melder_single (energy_J_m2), U" Joule/m\u00B2)");
-		const double physicalDuration_s = our dx * our nx;
+		const double physicalDuration_s = our dx * integer_to_double_lossy (our nx);
 		const double power_W_m2 = energy_J_m2 / physicalDuration_s;   // kg s-3 = Watt/m2
 		MelderInfo_write (U"Mean power (intensity) in air: ", Melder_single (power_W_m2), U" Watt/m\u00B2");
 		if (power_W_m2 != 0.0) {
@@ -107,7 +107,7 @@ double structSound :: v_getMatrix (const integer irow, const integer icol) const
 			longdouble sum = 0.0;
 			for (integer channel = 1; channel <= ny; channel ++)
 				sum += our z [channel] [icol];
-			return (double) sum / our ny;
+			return (double) sum / integer_to_double_lossy (our ny);
 		}
 		return 0.0;
 	}
@@ -126,7 +126,7 @@ double structSound :: v_getFunction2 (const double x, const double y) const {
 autoSound Sound_create (integer numberOfChannels, double xmin, double xmax, integer nx, double dx, double x1) {
 	try {
 		autoSound me = Thing_new (Sound);
-		Matrix_init (me.get(), xmin, xmax, nx, dx, x1, 1, numberOfChannels, numberOfChannels, 1, 1);
+		Matrix_init (me.get(), xmin, xmax, nx, dx, x1, 1.0, integer_to_double_lossy (numberOfChannels), numberOfChannels, 1, 1);
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"Sound not created.");
@@ -156,7 +156,7 @@ autoSound Sound_convertToMono (constSound me) {
 				longdouble sum = my z [1] [i] + my z [2] [i] + my z [3] [i];
 				for (integer channel = 4; channel <= my ny; channel ++)
 					sum += my z [channel] [i];
-				thy z [1] [i] = double (sum / my ny);
+				thy z [1] [i] = double (sum) / integer_to_double_lossy (my ny);
 			}
 		}
 		return thee;
@@ -211,13 +211,13 @@ autoSound Sounds_combineToStereo (OrderedOf<structSound>* me) {
 		for (integer isound = 1; isound <= my size; isound ++) {
 			Sound sound = my at [isound];
 			numberOfInitialZeroes [isound] = Melder_ifloor ((sound -> xmin - sharedMinimumTime) / sharedSamplingPeriod);
-			const double newFirstTime = sound -> x1 - sound -> dx * numberOfInitialZeroes [isound];
+			const double newFirstTime = sound -> x1 - sound -> dx * integer_to_double_lossy (numberOfInitialZeroes [isound]);
 			sumOfFirstTimes += newFirstTime;
 			const integer newNumberOfSamplesThroughLastNonzero = sound -> nx + numberOfInitialZeroes [isound];
 			if (newNumberOfSamplesThroughLastNonzero > sharedNumberOfSamples)
 				sharedNumberOfSamples = newNumberOfSamplesThroughLastNonzero;
 		}
-		const double sharedTimeOfFirstSample = sumOfFirstTimes / my size;   // this is an approximation
+		const double sharedTimeOfFirstSample = sumOfFirstTimes / integer_to_double_lossy (my size);   // this is an approximation
 		autoSound thee = Sound_create (totalNumberOfChannels, sharedMinimumTime, sharedMaximumTime,
 			sharedNumberOfSamples, sharedSamplingPeriod, sharedTimeOfFirstSample);
 		integer channelNumber = 0;
@@ -275,49 +275,49 @@ autoSound Sound_extractChannels (constSound me, constINTVECVU const& channels) {
 void Sound_shiftTimesToBetweenZeroAndPhysicalDuration (mutableSound me) {
 	my xmin = 0.0;
 	my x1 = 0.5 * my dx;
-	my xmax = my nx * my dx;
+	my xmax = integer_to_double_lossy (my nx) * my dx;
 }
 
 double Sound_getRootMeanSquare (constSound me, double tmin, double tmax) {
 	/* mutable accumulate */ double meanOfSquared = 0.0;
 	for (integer ichan = 1; ichan <= my ny; ichan ++)
 		meanOfSquared += Sampled_getMeanOfSquared (me, tmin, tmax, ichan, 0, false);
-	return isdefined (meanOfSquared) ? sqrt (meanOfSquared / my ny) : undefined;
+	return isdefined (meanOfSquared) ? sqrt (meanOfSquared / integer_to_double_lossy (my ny)) : undefined;
 }
 
 double Sound_getEnergy (constSound me, double tmin, double tmax) {
 	/* mutable accumulate */ double integralOfSquared = 0.0;
 	for (integer ichan = 1; ichan <= my ny; ichan ++)
 		integralOfSquared += Sampled_getIntegralOfSquared (me, tmin, tmax, ichan, 0, false);
-	return isdefined (integralOfSquared) ? integralOfSquared / my ny : undefined;
+	return isdefined (integralOfSquared) ? integralOfSquared / integer_to_double_lossy (my ny) : undefined;
 }
 
 double Sound_getPower (constSound me, double tmin, double tmax) {
 	/* mutable accumulate */ double meanOfSquared = 0.0;
 	for (integer ichan = 1; ichan <= my ny; ichan ++)
 		meanOfSquared += Sampled_getMeanOfSquared (me, tmin, tmax, ichan, 0, false);
-	return isdefined (meanOfSquared) ? meanOfSquared / my ny : undefined;
+	return isdefined (meanOfSquared) ? meanOfSquared / integer_to_double_lossy (my ny) : undefined;
 }
 
 double Sound_getEnergyInAir (constSound me) {
 	/* mutable accumulate */ double integralOfSquared = 0.0;
 	for (integer ichan = 1; ichan <= my ny; ichan ++)
 		integralOfSquared += Sampled_getIntegralOfSquared (me, 0.0, 0.0, ichan, 0, false);
-	return isdefined (integralOfSquared) ? integralOfSquared / (400.0 * my ny) : undefined;
+	return isdefined (integralOfSquared) ? integralOfSquared / (400.0 * integer_to_double_lossy (my ny)) : undefined;
 }
 
 double Sound_getIntensity_dB (constSound me) {
 	/* mutable accumulate */ double meanOfSquared = 0.0;
 	for (integer ichan = 1; ichan <= my ny; ichan ++)
 		meanOfSquared += Sampled_getMeanOfSquared (me, 0.0, 0.0, ichan, 0, false);
-	return isdefined (meanOfSquared) && meanOfSquared != 0.0 ? 10.0 * log10 (meanOfSquared / (4.0e-10 * my ny)) : undefined;
+	return isdefined (meanOfSquared) && meanOfSquared != 0.0 ? 10.0 * log10 (meanOfSquared / (4.0e-10 * integer_to_double_lossy (my ny))) : undefined;
 }
 
 double Sound_getPowerInAir (constSound me) {
 	/* mutable accumulate */ double meanOfSquared = 0.0;
 	for (integer ichan = 1; ichan <= my ny; ichan ++)
 		meanOfSquared += Sampled_getMeanOfSquared (me, 0.0, 0.0, ichan, 0, false);
-	return ( isdefined (meanOfSquared) ? meanOfSquared / (400.0 * my ny) : undefined );
+	return ( isdefined (meanOfSquared) ? meanOfSquared / (400.0 * integer_to_double_lossy (my ny)) : undefined );
 }
 
 autoSound Matrix_to_Sound_mono (constMatrix me, integer rowNumber) {
@@ -375,12 +375,12 @@ autoSound Sound_upsample (constSound me) {
 			autoVEC data = zero_VEC (sampleRateFactor * nfft);   // zeroing is important...
 			data.part (antiTurnAround + 1, antiTurnAround + my nx)  <<=  my z.row (ichan);   // ...because this fills only part of the sound
 			NUMrealft (data.part (1, nfft), 1);
-			const integer imin = (integer) (nfft * 0.95);
+			const integer imin = Melder_iroundDown (integer_to_double_lossy (nfft) * 0.95);
 			for (integer i = imin + 1; i <= nfft; i ++)
-				data [i] *= ((double) (nfft - i)) / (nfft - imin);
+				data [i] *= integer_to_double_lossy (nfft - i) / integer_to_double_lossy (nfft - imin);
 			data [2] = 0.0;
 			NUMrealft (data.get(), -1);
-			const double factor = 1.0 / nfft;
+			const double factor = 1.0 / integer_to_double_lossy (nfft);
 			for (integer i = 1; i <= thy nx; i ++)
 				thy z [ichan] [i] = data [i + sampleRateFactor * antiTurnAround] * factor;
 		}
@@ -413,11 +413,11 @@ autoSound Sound_resample (constSound me, double samplingFrequency, integer preci
 					data [i] = 0.0;
 				data.part (antiTurnAround + 1, antiTurnAround + my nx)  <<=  my z.row (ichan);
 				NUMrealft (data.get(), 1);   // go to the frequency domain
-				for (integer i = Melder_ifloor (upfactor * nfft); i <= nfft; i ++)
+				for (integer i = Melder_ifloor (upfactor * integer_to_double_lossy (nfft)); i <= nfft; i ++)
 					data [i] = 0.0;   // filter away high frequencies
 				data [2] = 0.0;
 				NUMrealft (data.get(), -1);   // return to the time domain
-				const double factor = 1.0 / nfft;
+				const double factor = 1.0 / integer_to_double_lossy (nfft);
 				const VEC to = filtered -> z.row (ichan);
 				for (integer i = 1; i <= my nx; i ++)
 					to [i] = data [i + antiTurnAround] * factor;
@@ -425,14 +425,14 @@ autoSound Sound_resample (constSound me, double samplingFrequency, integer preci
 			me = filtered.get();   // reference copy; remove at end
 		}
 		autoSound thee = Sound_create (my ny, my xmin, my xmax, numberOfSamples, 1.0 / samplingFrequency,
-				0.5 * (my xmin + my xmax - (numberOfSamples - 1) / samplingFrequency));
+				0.5 * (my xmin + my xmax - integer_to_double_lossy (numberOfSamples - 1) / samplingFrequency));
 		for (integer ichan = 1; ichan <= my ny; ichan ++) {
 			if (precision <= 1) {
 				for (integer i = 1; i <= numberOfSamples; i ++) {
 					const double x = Sampled_indexToX (thee.get(), i);
 					const double index = Sampled_xToIndex (me, x);
 					const integer leftSample = Melder_ifloor (index);
-					const double fraction = index - leftSample;
+					const double fraction = index - integer_to_double_lossy (leftSample);
 					thy z [ichan] [i] = ( leftSample < 1 || leftSample >= my nx ? 0.0 :
 							(1 - fraction) * my z [ichan] [leftSample] + fraction * my z [ichan] [leftSample + 1] );
 				}
@@ -457,7 +457,7 @@ autoSound Sounds_append (constSound me, double silenceDuration, constSound thee)
 			Melder_throw (U"The numbers of channels are not equal (e.g. one is mono, the other stereo).");
 		if (my dx != thy dx)
 			Melder_throw (U"The sampling frequencies are not equal.");
-		autoSound him = Sound_create (my ny, 0.0, nx * my dx, nx, my dx, 0.5 * my dx);
+		autoSound him = Sound_create (my ny, 0.0, integer_to_double_lossy (nx) * my dx, nx, my dx, 0.5 * my dx);
 		his z.verticalBand (1, my nx)  <<=  my z.all();
 		his z.verticalBand (my nx + nx_silence + 1, nx)  <<=  thy z.all();
 		return him;
@@ -489,14 +489,14 @@ autoSound Sounds_concatenate (SoundList list, double overlapTime) {
 		totalNumberOfSamples -= numberOfSmoothingSamples * (list->size - 1);
 		Melder_require (totalNumberOfSamples > 0,
 			U"The joint overlap should not exceed the total duration of the sounds.\nChoose a shorter overlap time.");
-		autoSound thee = Sound_create (sharedNumberOfChannels, 0.0, totalNumberOfSamples * sharedTimeStep,
+		autoSound thee = Sound_create (sharedNumberOfChannels, 0.0, integer_to_double_lossy (totalNumberOfSamples) * sharedTimeStep,
 				totalNumberOfSamples, sharedTimeStep, 0.5 * sharedTimeStep);
 		autoVEC smoother;
 		if (numberOfSmoothingSamples > 0) {
 			smoother = raw_VEC (numberOfSmoothingSamples);
-			const double factor = NUMpi / numberOfSmoothingSamples;
+			const double factor = NUMpi / integer_to_double_lossy (numberOfSmoothingSamples);
 			for (integer i = 1; i <= numberOfSmoothingSamples; i ++)
-				smoother [i] = 0.5 - 0.5 * cos (factor * (i - 0.5));
+				smoother [i] = 0.5 - 0.5 * cos (factor * (integer_to_double_lossy (i) - 0.5));
 		}
 		integer sampleOffset = 0;
 		for (integer i = 1; i <= list->size; i ++) {
@@ -596,15 +596,15 @@ autoSound Sounds_convolve (constSound me, constSound thee, kSounds_convolve_scal
 		}
 		switch (scaling) {
 			case kSounds_convolve_scaling::INTEGRAL: {
-				Vector_multiplyByScalar (him.get(), my dx / nfft);
+				Vector_multiplyByScalar (him.get(), my dx / integer_to_double_lossy (nfft));
 			} break;
 			case kSounds_convolve_scaling::SUM: {
-				Vector_multiplyByScalar (him.get(), 1.0 / nfft);
+				Vector_multiplyByScalar (him.get(), 1.0 / integer_to_double_lossy (nfft));
 			} break;
 			case kSounds_convolve_scaling::NORMALIZE: {
 				double normalizationFactor = Matrix_getNorm (me) * Matrix_getNorm (thee);
 				if (normalizationFactor != 0.0)
-					Vector_multiplyByScalar (him.get(), 1.0 / nfft / normalizationFactor);
+					Vector_multiplyByScalar (him.get(), 1.0 / integer_to_double_lossy (nfft) / normalizationFactor);
 			} break;
 			case kSounds_convolve_scaling::PEAK_099: {
 				Vector_scale (him.get(), 0.99);
@@ -628,7 +628,7 @@ autoSound Sounds_crossCorrelate (constSound me, constSound thee, kSounds_convolv
 		const integer nfft = Melder_iroundUpToPowerOfTwo (n3);
 		autoVEC data1 = raw_VEC (nfft);
 		autoVEC data2 = raw_VEC (nfft);
-		const double my_xlast = my x1 + (n1 - 1) * my dx;
+		const double my_xlast = my x1 + integer_to_double_lossy (n1 - 1) * my dx;
 		autoSound him = Sound_create (numberOfChannels, thy xmin - my xmax, thy xmax - my xmin, n3, my dx, thy x1 - my_xlast);
 		for (integer channel = 1; channel <= numberOfChannels; channel ++) {
 			VEC a = my z.row (my ny == 1 ? 1 : channel);
@@ -679,15 +679,15 @@ autoSound Sounds_crossCorrelate (constSound me, constSound thee, kSounds_convolv
 		}
 		switch (scaling) {
 			case kSounds_convolve_scaling::INTEGRAL: {
-				Vector_multiplyByScalar (him.get(), my dx / nfft);
+				Vector_multiplyByScalar (him.get(), my dx / integer_to_double_lossy (nfft));
 			} break;
 			case kSounds_convolve_scaling::SUM: {
-				Vector_multiplyByScalar (him.get(), 1.0 / nfft);
+				Vector_multiplyByScalar (him.get(), 1.0 / integer_to_double_lossy (nfft));
 			} break;
 			case kSounds_convolve_scaling::NORMALIZE: {
 				const double normalizationFactor = Matrix_getNorm (me) * Matrix_getNorm (thee);
 				if (normalizationFactor != 0.0)
-					Vector_multiplyByScalar (him.get(), 1.0 / nfft / normalizationFactor);
+					Vector_multiplyByScalar (him.get(), 1.0 / integer_to_double_lossy (nfft) / normalizationFactor);
 			} break;
 			case kSounds_convolve_scaling::PEAK_099: {
 				Vector_scale (him.get(), 0.99);
@@ -705,7 +705,7 @@ autoSound Sound_autoCorrelate (constSound me, kSounds_convolve_scaling scaling, 
 		const integer numberOfChannels = my ny, n1 = my nx, n2 = n1 + n1 - 1;
 		const integer nfft = Melder_iroundUpToPowerOfTwo (n2);
 		autoVEC data = raw_VEC (nfft);
-		const double my_xlast = my x1 + (n1 - 1) * my dx;
+		const double my_xlast = my x1 + integer_to_double_lossy (n1 - 1) * my dx;
 		autoSound thee = Sound_create (numberOfChannels, my xmin - my xmax, my xmax - my xmin, n2, my dx, my x1 - my_xlast);
 		for (integer channel = 1; channel <= numberOfChannels; channel ++) {
 			VEC a = my z.row (channel);
@@ -749,15 +749,15 @@ autoSound Sound_autoCorrelate (constSound me, kSounds_convolve_scaling scaling, 
 		}
 		switch (scaling) {
 			case kSounds_convolve_scaling::INTEGRAL: {
-				Vector_multiplyByScalar (thee.get(), my dx / nfft);
+				Vector_multiplyByScalar (thee.get(), my dx / integer_to_double_lossy (nfft));
 			} break;
 			case kSounds_convolve_scaling::SUM: {
-				Vector_multiplyByScalar (thee.get(), 1.0 / nfft);
+				Vector_multiplyByScalar (thee.get(), 1.0 / integer_to_double_lossy (nfft));
 			} break;
 			case kSounds_convolve_scaling::NORMALIZE: {
 				const double normalizationFactor = Matrix_getNorm (me) * Matrix_getNorm (me);
 				if (normalizationFactor != 0.0)
-					Vector_multiplyByScalar (thee.get(), 1.0 / nfft / normalizationFactor);
+					Vector_multiplyByScalar (thee.get(), 1.0 / integer_to_double_lossy (nfft) / normalizationFactor);
 			} break;
 			case kSounds_convolve_scaling::PEAK_099: {
 				Vector_scale (thee.get(), 0.99);
@@ -800,8 +800,8 @@ void Sound_draw (constSound me, Graphics g,
 	Graphics_setInner (g);
 	for (integer channel = 1; channel <= my ny; channel ++) {
 		Graphics_setWindow (g, timesAreReversed ? tmax : tmin, timesAreReversed ? tmin : tmax,
-			minimum - (my ny - channel) * (maximum - minimum),
-			maximum + (channel - 1) * (maximum - minimum)
+			minimum - integer_to_double_lossy (my ny - channel) * (maximum - minimum),
+			maximum + integer_to_double_lossy (channel - 1) * (maximum - minimum)
 		);
 		if (str32str (method, U"bars") || str32str (method, U"Bars")) {
 			for (integer ix = ixmin; ix <= ixmax; ix ++) {
@@ -828,7 +828,7 @@ void Sound_draw (constSound me, Graphics g,
 				The default: draw as a curve.
 			*/
 			Graphics_function (g, & my z [channel] [0], ixmin, ixmax,
-					Matrix_columnToX (me, ixmin), Matrix_columnToX (me, ixmax));
+					Matrix_columnToX (me, integer_to_double_lossy (ixmin)), Matrix_columnToX (me, integer_to_double_lossy (ixmax)));
 		}
 	}
 	Graphics_setWindow (g, timesAreReversed ? tmax : tmin, timesAreReversed ? tmin : tmax, minimum, maximum);
@@ -839,14 +839,14 @@ void Sound_draw (constSound me, Graphics g,
 		Graphics_drawInnerBox (g);
 		Graphics_textBottom (g, true, U"Time (s)");
 		Graphics_marksBottom (g, 2, true, true, false);
-		Graphics_setWindow (g, tmin, tmax, minimum - (my ny - 1) * (maximum - minimum), maximum);
+		Graphics_setWindow (g, tmin, tmax, minimum - integer_to_double_lossy (my ny - 1) * (maximum - minimum), maximum);
 		Graphics_markLeft (g, minimum, true, true, false, nullptr);
 		Graphics_markLeft (g, maximum, true, true, false, nullptr);
 		if (minimum != 0.0 && maximum != 0.0 && (minimum > 0.0) != (maximum > 0.0))
 			Graphics_markLeft (g, 0.0, true, true, true, nullptr);
 		if (my ny == 2) {
 			Graphics_setWindow (g, timesAreReversed ? tmax : tmin, timesAreReversed ? tmin : tmax,
-					minimum, maximum + (my ny - 1) * (maximum - minimum));
+					minimum, maximum + integer_to_double_lossy (my ny - 1) * (maximum - minimum));
 			Graphics_markRight (g, minimum, true, true, false, nullptr);
 			Graphics_markRight (g, maximum, true, true, false, nullptr);
 			if (minimum != 0.0 && maximum != 0.0 && (minimum > 0.0) != (maximum > 0.0))
@@ -939,7 +939,7 @@ autoSound Sound_createAsPureTone (integer numberOfChannels, double startingTime,
 		autoSound me = Sound_create (numberOfChannels, startingTime, endTime, (integer) (int32) numberOfSamples_real,
 			1.0 / sampleRate, startingTime + 0.5 / sampleRate);
 		for (integer isamp = 1; isamp <= my nx; isamp ++) {
-			const double time = my x1 + (isamp - 1) * my dx;
+			const double time = my x1 + integer_to_double_lossy (isamp - 1) * my dx;
 			/* mutable */ double value = amplitude * sin (2.0 * NUMpi * frequency * time);
 			const double timeFromStart = time - startingTime;
 			if (timeFromStart < fadeInDuration)
@@ -986,7 +986,7 @@ autoSound Sound_createAsToneComplex (double startTime, double endTime, double sa
 		/*
 			Generate the Sound.
 		*/
-		const double factor = 0.99 / numberOfComponents;
+		const double factor = 0.99 / integer_to_double_lossy (numberOfComponents);
 		autoSound me = Sound_create (1, startTime, endTime, Melder_iround ((endTime - startTime) * samplingFrequency),
 			1.0 / samplingFrequency, startTime + 0.5 / samplingFrequency);
 		for (integer isamp = 1; isamp <= my nx; isamp ++) {
@@ -996,10 +996,10 @@ autoSound Sound_createAsToneComplex (double startTime, double endTime, double sa
 			longdouble value = 0.0;
 			if (phase == Sound_TONE_COMPLEX_SINE) {
 				for (integer icomp = 1; icomp <= numberOfComponents; icomp ++)
-					value += sin (firstOmegaT + (icomp - 1) * omegaStepT);
+					value += sin (firstOmegaT + integer_to_double_lossy (icomp - 1) * omegaStepT);
 			} else {
 				for (integer icomp = 1; icomp <= numberOfComponents; icomp ++)
-					value += cos (firstOmegaT + (icomp - 1) * omegaStepT);
+					value += cos (firstOmegaT + integer_to_double_lossy (icomp - 1) * omegaStepT);
 			}
 			my z [1] [isamp] = double (value) * factor;
 		}
@@ -1018,59 +1018,59 @@ void Sound_multiplyByWindow (mutableSound me, kSound_windowShape windowShape) {
 				;
 			} break; case kSound_windowShape::TRIANGULAR: {   // "Bartlett"
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = double (i - 0.5) / n;   // 0..1
+					const double phase = (integer_to_double_lossy (i) - 0.5) / integer_to_double_lossy (n);   // 0..1
 					channel [i] *= 1.0 - fabs ((2.0 * phase - 1.0));
 				}
 			} break; case kSound_windowShape::PARABOLIC: {   // "Welch"
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = double (i - 0.5) / n;
+					const double phase = (integer_to_double_lossy (i) - 0.5) / integer_to_double_lossy (n);
 					channel [i] *= 1.0 - (2.0 * phase - 1.0) * (2.0 * phase - 1.0);
 				}
 			} break; case kSound_windowShape::HANNING: {
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = double (i - 0.5) / n;
+					const double phase = (integer_to_double_lossy (i) - 0.5) / integer_to_double_lossy (n);
 					channel [i] *= 0.5 * (1.0 - cos (2.0 * NUMpi * phase));
 				}
 			} break; case kSound_windowShape::HAMMING: {
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = double (i - 0.5) / n;
+					const double phase = (integer_to_double_lossy (i) - 0.5) / integer_to_double_lossy (n);
 					channel [i] *= 0.54 - 0.46 * cos (2.0 * NUMpi * phase);
 				}
 			} break; case kSound_windowShape::GAUSSIAN_1: {
 				const double imid = 0.5 * double (n + 1), edge = exp (-3.0), onebyedge1 = 1.0 / (1.0 - edge);
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = ((double) i - imid) / n;   // -0.5..+0.5
+					const double phase = (integer_to_double_lossy (i) - imid) / integer_to_double_lossy (n);   // -0.5..+0.5
 					channel [i] *= (exp (-12.0 * phase * phase) - edge) * onebyedge1;
 				}
 			} break; case kSound_windowShape::GAUSSIAN_2: {
 				const double imid = 0.5 * double (n + 1), edge = exp (-12.0), onebyedge1 = 1.0 / (1.0 - edge);
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = ((double) i - imid) / n;
+					const double phase = (integer_to_double_lossy (i) - imid) / integer_to_double_lossy (n);
 					channel [i] *= (exp (-48.0 * phase * phase) - edge) * onebyedge1;
 				}
 			} break; case kSound_windowShape::GAUSSIAN_3: {
 				const double imid = 0.5 * double (n + 1), edge = exp (-27.0), onebyedge1 = 1.0 / (1.0 - edge);
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = ((double) i - imid) / n;
+					const double phase = (integer_to_double_lossy (i) - imid) / integer_to_double_lossy (n);
 					channel [i] *= (exp (-108.0 * phase * phase) - edge) * onebyedge1;
 				}
 			} break; case kSound_windowShape::GAUSSIAN_4: {
 				const double imid = 0.5 * double (n + 1), edge = exp (-48.0), onebyedge1 = 1.0 / (1.0 - edge);
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = ((double) i - imid) / n;
+					const double phase = (integer_to_double_lossy (i) - imid) / integer_to_double_lossy (n);
 					channel [i] *= (exp (-192.0 * phase * phase) - edge) * onebyedge1;
 				}
 			} break; case kSound_windowShape::GAUSSIAN_5: {
 				const double imid = 0.5 * double (n + 1), edge = exp (-75.0), onebyedge1 = 1.0 / (1.0 - edge);
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = ((double) i - imid) / n;
+					const double phase = (integer_to_double_lossy (i) - imid) / integer_to_double_lossy (n);
 					channel [i] *= (exp (-300.0 * phase * phase) - edge) * onebyedge1;
 				}
 			} break; case kSound_windowShape::KAISER_1: {
 				const double imid = 0.5 * double (n + 1);
 				const double factor = 1.0 / NUMbessel_i0_f (2 * NUMpi);
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = 2.0 * ((double) i - imid) / n;   // -1..+1
+					const double phase = 2.0 * (integer_to_double_lossy (i) - imid) / integer_to_double_lossy (n);   // -1..+1
 					const double root = 1.0 - phase * phase;
 					channel [i] *= root <= 0.0 ? 0.0 : factor * NUMbessel_i0_f (2.0 * NUMpi * sqrt (root));
 				}
@@ -1078,7 +1078,7 @@ void Sound_multiplyByWindow (mutableSound me, kSound_windowShape windowShape) {
 				const double imid = 0.5 * double (n + 1);
 				const double factor = 1.0 / NUMbessel_i0_f (2 * NUMpi * NUMpi + 0.5);
 				for (integer i = 1; i <= n; i ++) {
-					const double phase = 2.0 * ((double) i - imid) / n;   // -1..+1
+					const double phase = 2.0 * (integer_to_double_lossy (i) - imid) / integer_to_double_lossy (n);   // -1..+1
 					const double root = 1.0 - phase * phase;
 					channel [i] *= root <= 0.0 ? 0.0 : factor * NUMbessel_i0_f ((2.0 * NUMpi * NUMpi + 0.5) * sqrt (root));
 				}
@@ -1099,7 +1099,7 @@ void Sound_scaleIntensity (mutableSound me, double newAverageIntensity) {
 void Sound_overrideSamplingFrequency (mutableSound me, double newSamplingFrequency) {
 	my dx = 1.0 / newSamplingFrequency;
 	my x1 = my xmin + 0.5 * my dx;
-	my xmax = my xmin + my nx * my dx;
+	my xmax = my xmin + integer_to_double_lossy (my nx) * my dx;
 }
 
 autoSound Sound_extractPart (constSound me, double tmin, double tmax, kSound_windowShape windowShape, double relativeWidth, bool preserveTimes) {
@@ -1128,7 +1128,7 @@ autoSound Sound_extractPart (constSound me, double tmin, double tmax, kSound_win
 		/*
 			Create sound, optionally shifted to [0..t2-t1].
 		*/
-		autoSound thee = Sound_create (my ny, tmin, tmax, itmax - itmin + 1, my dx, my x1 + (itmin - 1) * my dx);
+		autoSound thee = Sound_create (my ny, tmin, tmax, itmax - itmin + 1, my dx, my x1 + integer_to_double_lossy (itmin - 1) * my dx);
 		if (! preserveTimes) {
 			thy xmin = 0.0;
 			thy xmax -= tmin;
@@ -1174,7 +1174,7 @@ autoSound Sound_extractPartForOverlap (constSound me, double tmin, double tmax, 
 		/*
 			Create sound.
 		*/
-		autoSound thee = Sound_create (my ny, tmin, tmax, itmax - itmin + 1, my dx, my x1 + (itmin - 1) * my dx);
+		autoSound thee = Sound_create (my ny, tmin, tmax, itmax - itmin + 1, my dx, my x1 + integer_to_double_lossy (itmin - 1) * my dx);
 		thy xmin = 0.0;
 		thy xmax -= tmin;
 		thy x1 -= tmin;
@@ -1337,7 +1337,7 @@ autoSound Sounds_crossCorrelate_short (constSound me, constSound thee, double tm
 				}
 			}
 		} else {
-			const double factor = dt / my ny;
+			const double factor = dt / integer_to_double_lossy (my ny);
 			for (integer i = 1; i <= nt; i ++) {
 				his z [1] [i] *= factor;
 			}
