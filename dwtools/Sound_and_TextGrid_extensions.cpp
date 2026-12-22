@@ -94,7 +94,6 @@ autoSound Sound_IntervalTier_cutPartsMatchingLabel (Sound me, IntervalTier thee,
 					xmin = interval -> xmax;
 			}
 		}
-		Melder_require(numberOfSamples > 0, U"No audio would remain after trimming.");
 		/*
 			Now copy the parts. The output sound starts at xmin
 		*/

@@ -151,7 +151,7 @@ void TextGrid_anySound_alignInterval (
 	const TextGrid me, const Function anySound,
 	const integer tierNumber, const integer intervalNumber,
 	const conststring32 languageName,
-	const bool includeWords, const bool includePhonemes, const bool retryWithShorterSounds
+	const bool includeWords, const bool includePhonemes
 ) {
 	try {
 		//TRACE
@@ -175,7 +175,7 @@ void TextGrid_anySound_alignInterval (
 				static_cast <LongSound> (anySound) -> sampleRate :
 				1.0 / static_cast <Sound> (anySound) -> dx
 		);
-		double silenceThreshold = -30.0, minSilenceDuration = 0.1, minSoundingDuration = ( retryWithShorterSounds ? 0.02 : 0.1 ); // if retryWithShorterSounds, use 20ms, 100ms otherwise
+		double silenceThreshold = -30.0, minSilenceDuration = 0.1, minSoundingDuration = 0.1;
 		autoTextGrid analysis;
 int tries = 0;
 constexpr int maxTries = 5;
@@ -185,8 +185,6 @@ again:
 				analysis = SpeechSynthesizer_Sound_TextInterval_align
 						(synthesizer.get(), part.get(), interval, silenceThreshold, minSilenceDuration, minSoundingDuration);
 			} catch (MelderError) {
-				if (retryWithShorterSounds || Melder_hasError(U"The selected interval was treated as silence."))
-					throw;
 				if (++ tries < maxTries) {
 					Melder_casual (U"TRY ", tries, U" FAILED (SpeechSynthesizer & Sound & TextInterval: align):");
 					Melder_casual (U"    Tier ", tierNumber);
@@ -218,8 +216,6 @@ again:
 			IntervalTier analysisWordTier = analysis -> intervalTier_cast (3);
 			tries += 1;
 			if (! IntervalTier_check (analysisWordTier)) {
-				if (retryWithShorterSounds)
-					Melder_throw(U"Aligned word intervals are out of order.");
 				if (tries < maxTries) {
 					Melder_casual (U"TRY ", tries, U" FAILED (SpeechSynthesizer & Sound & TextInterval: align):");
 					Melder_casual (U"    Tier ", tierNumber);
