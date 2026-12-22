@@ -35,7 +35,7 @@ void TextGrid_Pitch_drawSeparately (TextGrid grid, Pitch pitch, Graphics g, doub
 	double fmin, double fmax, bool showBoundaries, bool useTextStyles, bool garnish, bool speckle, kPitch_unit unit);
 
 void TextGrid_anySound_alignInterval (TextGrid me, Function anySound, integer tierNumber, integer intervalNumber,
-	conststring32 languageName, bool includeWords, bool includePhonemes);
+	conststring32 languageName, bool includeWords, bool includePhonemes, bool retryWithShorterSounds = false);
 
 struct SpeechSegment;
 void splitIntervalIntoWhisperSegments (IntervalTier tier, integer tierNumber,
