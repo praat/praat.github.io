@@ -1,0 +1,73 @@
+<html><head><meta name="robots" content="index,follow"><meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>CPP compatibility settings...</title>
+<style>
+   td { padding-left: 5pt; padding-right: 5pt; }
+   th { padding-left: 5pt; padding-right: 5pt; }
+   code { white-space: pre-wrap; }
+   dd { white-space: pre-wrap; }
+</style>
+</head><body bgcolor="#FFFFFF">
+
+<table border=0 cellpadding=0 cellspacing=0><tr><td bgcolor="#CCCC00"><table border=4 cellpadding=9><tr><td align=middle bgcolor="#000000"><font face="Palatino,Times" size=6 color="#999900"><b>
+CPP compatibility settings...
+</b></font></table></table>
+<p>A hidden command in the <b>Settings</b> menu to set how CPP values will be computed.</p>
+<p>Several things have been changed in the way CPP values are calculated in Praat. The current calculation is the most precise up till now and many things in the calculation have been improved in precision as well as in faster calculation of CPP values. Unfortunately we also changed the fit methods without properly documenting it.</p>
+<p>Because many reference values in the literature for the AVQI measure, which uses the CPPS value, were determined using Praat version 6.0.48, we offer a compatibility mode with this version. However, we repeat that the current version offers more precise and faster calculations. </p>
+<h2><b>Settings</b></h2>
+<dl>
+<dt><b>Compatible with</b>
+<dd>defines whether you want the calculations to be compatible with the current version of Praat or with the 6.0.48 version.</dd>
+</dl>
+<h2>CPP changes from version 6.0.48 to current</h2>
+<p>Now follows a precise account of the calculations of cepstral peak prominence (CPP) values since the reference 6.0.48 version of Praat.</p>
+<h2><b>Sound: To PowerCepstrogram</b></h2>
+<p>For a mono sound with default settings, <b>Sound: To PowerCepstrogram</b> uses the same algorithm in 6.0.48 and the current version. The code was rewritten and moved, but the numbers only change in the following ways:</p>
+<dl>
+<dt><b>Gaussian window</b>
+<dd>The new window is normalised by <i>size&#178;</i> where the old one used (<i>size</i>+1)&#178;, so it drops slightly more at the edges. This is the only change that affects quefrencies above 0, by about 0.01 to 0.03 dB around the peak.</dd>
+<dt><b>Factor 2</b>
+<dd>in the one-sided power (Jan 2026). This adds a constant ln 2 to the log spectrum, which shows up everywhere except in the q = 0 bin.</dd>
+<dt><b>Stereo input</b>
+<dd>version 6.0.48 used channel 1 only. The current version averages the power spectra of all channels.</dd>
+<dt><b>Short sounds</b>
+<dd>version 6.0.48 shortened the window to fit the sound. The current version now throws an error when the sound is shorter than 6/pitchFloor.</dd>
+<dt><b>Silent frames</b>
+<dd>Between 6.4.67 and 26 Nov 2026, frames of digital silence could give minus infinity at Nyquist. This was fixed in 7.0.04.</dd>
+</dl>
+<h2><b>PowerCepstrum calculations</b></h2>
+<p>All versions compute CPP as the highest point of the cepstrum in dB minus the trend line at that quefrency, and the dB conversion is identical. The differences come from the following changes:</p>
+<dl>
+<dt><b>Robust fit</b>
+<dd>In version 6.0.48, &#8220;Robust&#8221; meant incomplete Theil. In 6.4.39--7.0.03 it became Siegel repeated medians. Since 7.0.04 it has been incomplete Theil again. The order of the options also changed, so a script that picked the method by number got a different one. The order has been restored now.</dd>
+<dt><b>q = 0 bin</b>
+<dd>version 6.0.48 included the very large q = 0 value in a straight-line fit, which can tilt the line a lot. It has been left out of every fit since Dec 2021.</dd>
+<dt><b>Defaults</b>
+<dd>The line type changed from Straight to Exponential decay in 2019 and back to Straight in Aug 2026. The fit range default is now 0.001&#8211;0.0 (=end).</dd>
+<dt><b>Peak search</b>
+<dd>The scan is mostly the same. Current versions add a small tolerance when comparing values and searches from both sides of the range. In rare cases it reports a midpoint quefrency with an uninterpolated value.</dd>
+<dt><b>Versions 6.2.x to 6.4.38</b>
+<dd>These subtracted the trend before looking for the peak and set negative values to 0 dB. Their results differ from both 6.0.48 and current versions.</dd>
+</dl>
+<h2><b>CPP fit method changes</b></h2>
+<p>The default fit method changed first, in 6.1.04. The robust algorithm itself changed later, in 6.4.39.</p>
+<dl>
+<dt><b>6.1.04</b>
+<dd>The default fit changed from Straight + Robust (incomplete Theil) to Exponential decay + Robust slow (complete Theil).</dd>
+<dt><b>6.1.37</b>
+<dd>Smoothing and peak search: both were reworked, with more precise integration.</dd>
+<dt><b>6.2.05</b>
+<dd>the q = 0 bin is left out of every fit.</dd>
+<dt><b>6.2.15</b>
+<dd>CPP subtracts the trend before looking for the peak.</dd>
+<dt><b>6.4.39</b>
+<dd>&#8220;Robust&#8221; became Siegel repeated medians and &#8220;Robust slow&#8221; became full Theil-Sen. CPP finds the peak first again.</dd>
+<dt><b>7.0.01</b>
+<dd>the default line type is Straight again. &#8220;Robust slow&#8221; stays the default fit.</dd>
+</dl>
+<hr>
+<address>
+	<p>© djmw 20261207</p>
+</address>
+</body>
+</html>
