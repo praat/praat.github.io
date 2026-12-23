@@ -65,7 +65,7 @@ Thing_define (SoundFrames, Thing) {
 			interpolationFactor = 2 : FFT power spectrum: nfft2 = 2 * nfft1
 			interpolationFactor = 4 : FFT power spectrum: nfft3 = 4 * nfft1
 	*/
-	integer interpolationFactor = 1;
+	integer interpolationFactor = 1;		// standard FFT, next power of 2
 	integer numberOfFourierSamples;         // depends on interpolationFactor
 	autoVEC fourierSamples;                 // size: numberOfFourierSamples
 	autoVEC fourierSamples_channel;         // size: numberOfFourierSamples; buffer for multi-channel sounds
@@ -82,15 +82,9 @@ private:
 public:
 	/*
 		In normal cases we need the sampling (x1, dx, nx) of the output Sampled:
-		like for the FormantPath.
+		like e.g. the FormantPath.
 	*/
 	void init_fixedSampling (constSound input, mutableSampled output, double effectiveAnalysisWidth,
-		kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
-
-	/*
-		For special cases the output sampling from the input parameters,
-	*/
-	void init (constSound input, double timeStep, double effectiveAnalysisWidth,
 		kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
 
 	Sound getSoundFrame (integer iframe);
@@ -102,9 +96,6 @@ public:
 
 autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, double effectiveAnalysisWidth,
 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
-
-autoSoundFrames SoundFrames_create (constSound input, double timeStep, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractChannelMean);
 
 autoVEC windowShape_VEC (kSound_windowShape windowShape, integer size);
 
