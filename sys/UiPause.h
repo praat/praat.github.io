@@ -27,6 +27,8 @@ void UiPause_begin (GuiWindow topShell, Editor optionalPauseWindowOwningEditor, 
 void UiPause_real           (conststring32 label, conststring32 defaultValue);
 void UiPause_positive       (conststring32 label, conststring32 defaultValue);
 void UiPause_integer        (conststring32 label, conststring32 defaultValue);
+void UiPause_natural0       (conststring32 label, conststring32 defaultValue);
+void UiPause_natural1       (conststring32 label, conststring32 defaultValue);
 void UiPause_natural        (conststring32 label, conststring32 defaultValue);
 void UiPause_word           (conststring32 label, conststring32 defaultValue);
 void UiPause_sentence       (conststring32 label, conststring32 defaultValue);

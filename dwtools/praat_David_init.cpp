@@ -6587,23 +6587,23 @@ DO
 }
 
 FORM (CONVERT_ONE_AND_ONE_AND_ONE_TO_ONE__SpeechSynthesizer_Sound_TextGrid_align2, U"SpeechSynthesizer & Sound & TextGrid: To TextGrid (align, trim)", nullptr) {
-    NATURAL (tierNumber, U"Tier number", U"1")
-    NATURAL (fromInterval, U"From interval number", U"1")
-    NATURAL (toInterval, U"To interval number", U"1")
-    REAL (silenceThreshold_dB, U"Silence threshold (dB)", U"-35.0")
-    POSITIVE (minimumSilenceDuration, U"Minimum silent interval duration (s)", U"0.1")
-    POSITIVE (minimumSoundingDuration, U"Minimum sounding interval duration (s)", U"0.1")
-    REAL (trimDuration, U"Silence trim duration (s)", U"0.08")
-    OK
+	NATURAL (tierNumber, U"Tier number", U"1")
+	NATURAL (fromInterval, U"From interval number", U"1")
+	NATURAL (toInterval, U"To interval number", U"1")
+	REAL (silenceThreshold_dB, U"Silence threshold (dB)", U"-35.0")
+	POSITIVE (minimumSilenceDuration, U"Minimum silent interval duration (s)", U"0.1")
+	POSITIVE (minimumSoundingDuration, U"Minimum sounding interval duration (s)", U"0.1")
+	REAL (trimDuration, U"Silence trim duration (s)", U"0.08")
+	OK
 DO
 	Melder_require (trimDuration >= 0.0,
 		U"The \"Silence trim duration\" should not be negative."); 
-    CONVERT_ONE_AND_ONE_AND_ONE_TO_ONE (SpeechSynthesizer, Sound, TextGrid)
+	CONVERT_ONE_AND_ONE_AND_ONE_TO_ONE (SpeechSynthesizer, Sound, TextGrid)
 		autoTextGrid result = SpeechSynthesizer_Sound_TextGrid_align2 (
 			me, you, him, tierNumber, fromInterval, toInterval, silenceThreshold_dB, minimumSilenceDuration,
 			minimumSoundingDuration, trimDuration
 		);
-    CONVERT_ONE_AND_ONE_AND_ONE_TO_ONE_END (his name.get(), U"_aligned")
+	CONVERT_ONE_AND_ONE_AND_ONE_TO_ONE_END (his name.get(), U"_aligned")
 }
 
 /************* Spline *************************************************/

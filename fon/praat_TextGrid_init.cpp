@@ -2008,9 +2008,6 @@ void praat_uvafon_TextGrid_init () {
 			nullptr, 0, NEW1_Corpus_create);
 
 	praat_addMenuCommand (U"Objects", U"Open", U"-- open textgrid --", nullptr, 0, nullptr);
-	praat_addMenuCommand (U"Objects", U"Open", U"Read from special annotation file...", nullptr, 0, nullptr);
-		praat_addMenuCommand (U"Objects", U"Open", U"Read TextGrid from Xwaves... || Read TextGrid from ESPS label file...",
-				nullptr, 1, READ_ONE__TextGrid_readFromEspsLabelFile);
 	praat_addMenuCommand (U"Objects", U"Open", U"Read Sound with adjacent annotation files...", nullptr, 0, nullptr);
 		praat_addMenuCommand (U"Objects", U"Open", U"Read Sound with adjacent annotation files (Buckeye)...",
 				nullptr, 1, NEW_Sound_readWithAdjacentAnnotationFiles_buckeye);
@@ -2025,6 +2022,9 @@ void praat_uvafon_TextGrid_init () {
 				nullptr, 1, NEW_Corpus_importFromCGN);
 		praat_addMenuCommand (U"Objects", U"Open", U"Import Corpus from TIMIT...",
 				nullptr, 1, NEW_Corpus_importFromTIMIT);
+	praat_addMenuCommand (U"Objects", U"Open", U"Read from special annotation file...", nullptr, 0, nullptr);
+		praat_addMenuCommand (U"Objects", U"Open", U"Read TextGrid from Xwaves... || Read TextGrid from ESPS label file...",
+				nullptr, 1, READ_ONE__TextGrid_readFromEspsLabelFile);
 
 	praat_init_Corpus (classCorpus);
 	praat_init_Corpus (classCGNCorpus);
