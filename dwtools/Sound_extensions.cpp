@@ -813,7 +813,6 @@ static autoSound Sound_derivative2 (Sound me, double lowPassFrequency, double sm
 autoSound Sound_createGaussian (double windowDuration, double samplingFrequency) {
 	try {
 		autoSound me = Sound_createSimple (1, windowDuration, samplingFrequency);
-		VEC s = my z.row (1);
 		windowShape_into_VEC (kSound_windowShape::GAUSSIAN_2, my z [1]);
 		return me;
 	} catch (MelderError) {
