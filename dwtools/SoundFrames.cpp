@@ -1,6 +1,6 @@
 /* SoundFrames.cpp
  *
- * Copyright (C) 2025 David Weenink
+ * Copyright (C) 2025-2026 David Weenink
  *
  * This code is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,16 +21,16 @@
 
 Thing_implement (SoundFrames, Thing, 0);
 
-void structSoundFrames :: init (constSound input, double timeStep, double effectiveAnalysisWidth,
+/*void structSoundFrames :: init (constSound input, double timeStep, double effectiveAnalysisWidth,
 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor)
 {
 	our inputSound = input;
 	our physicalAnalysisWidth = getPhysicalAnalysisWidth (effectiveAnalysisWidth, windowShape);
 	Melder_assert (timeStep > 0.0); // depends on the analysis!
-	output -> dx = timeStep;
+	output -> dx = timeStep; //TODO: there is no output yet
 	Sampled_shortTermAnalysis (inputSound, physicalAnalysisWidth, output -> dx, & output -> nx, & output -> x1);
 	initCommon (windowShape, subtractChannelMean, interpolationFactor);
-}
+}*/
 	
 void structSoundFrames :: init_fixedSampling (constSound input, mutableSampled output, double effectiveAnalysisWidth,
 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor)
@@ -46,6 +46,7 @@ void structSoundFrames :: initCommon (kSound_windowShape windowShape, bool subtr
 {
 	our windowShape = windowShape;
 	our subtractChannelMean = subtractChannelMean;
+	our interpolationFactor = interpolationFactor;
 	soundFrameSize = getSoundFrameSize (physicalAnalysisWidth, inputSound -> dx);
 	windowFunction = windowShape_VEC (windowShape, soundFrameSize);
 	soundFrame = raw_VEC (soundFrameSize);
@@ -92,7 +93,12 @@ VEC structSoundFrames :: getOneSidedPowerSpectrum (integer iframe) {
 			double re = fourierSamples [2 * i - 2], im = fourierSamples [2 * i - 1];
 			onesidedPowerSpectrum [i] += re * re + im * im;
 		}
-		onesidedPowerSpectrum [numberOfFrequencies] += fourierSamples [numberOfFourierSamples] * fourierSamples [numberOfFourierSamples];
+		/*
+			if odd: the last bin is a (re, im) pair
+		*/
+		onesidedPowerSpectrum [numberOfFrequencies] += sqr (fourierSamples [numberOfFourierSamples]);
+		if (numberOfFourierSamples % 2 == 1 && numberOfFourierSamples > 1)
+			onesidedPowerSpectrum [numberOfFrequencies] += sqr (fourierSamples [numberOfFourierSamples - 1]);
 	}
 	const double onesidedPowerScaling = 2.0 * inputSound -> dx * inputSound -> dx; // = amplitude_scaling^2
 	onesidedPowerSpectrum.get()  *=  onesidedPowerScaling / numberOfChannels; // scaling and averaging over channels
@@ -134,18 +140,6 @@ autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, dou
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"SoundFrames (with Sampled) could not be created.");
-	}
-}
-
-autoSoundFrames SoundFrames_create (constSound input, double timeStep, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractFrameChannelMean)
-{
-	try {
-		autoSoundFrames me = Thing_new (SoundFrames);
-		my init (input, timeStep, effectiveAnalysisWidth, windowShape, subtractFrameChannelMean, -1);
-		return me;
-	} catch (MelderError) {
-		Melder_throw (U"SoundFrames could not be created.");
 	}
 }
 
@@ -264,29 +258,29 @@ void windowShape_into_VEC (kSound_windowShape windowShape, VEC inout_window) {
 	followed by inverse iteration (dstein) for its eigenvector: O(m) memory and O(m) time per iteration.
 	Result is symmetric, positive and has peak 1.
  */
-autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double halfBandwidth) {
-	Melder_assert (n > 0);
+autoVEC VEC_firstSlepianWindow (integer numberOfSamples, double samplingFrequency, double halfBandwidth) {
+	Melder_assert (numberOfSamples > 0);
 	Melder_assert (halfBandwidth > 0.0 && halfBandwidth < 0.5 * samplingFrequency);
-	autoVEC window = raw_VEC (n);
-	if (n == 1) {
+	autoVEC window = raw_VEC (numberOfSamples);
+	if (numberOfSamples == 1) {
 		window [1] = 1.0;
 		return window;
  	}
 	const double w = halfBandwidth / samplingFrequency;   // cycles per sample
 	const double cos2piw = cos (2.0 * NUMpi * w);
-	const bool nIsOdd = ( n % 2 == 1 );
-	const integer m = (n + 1) / 2;
+	const bool nIsOdd = ( numberOfSamples % 2 == 1 );
+	const integer m = (numberOfSamples + 1) / 2;
 	autoVEC d = raw_VEC (m), e = zero_VEC (m);   // e [1 .. m - 1] is the off-diagonal, e [m] is only workspace
 	for (integer i = 1; i <= m; i ++) {
-		const double x = 0.5 * double (n + 1 - 2 * i);
+		const double x = 0.5 * double (numberOfSamples + 1 - 2 * i);
 		d [i] = x * x * cos2piw;
 	}
 	for (integer i = 1; i < m; i ++)
-		e [i] = 0.5 * double (i) * double (n - i);
+		e [i] = 0.5 * double (i) * double (numberOfSamples - i);
 	if (nIsOdd)
 		e [m - 1] *= NUMsqrt2;   // d [m] is already 0
 	else
-		d [m] += 0.5 * double (m) * double (n - m);   // + T [m] [m + 1]
+		d [m] += 0.5 * double (m) * double (numberOfSamples - m);   // + T [m] [m + 1]
 
 	autoVEC z = raw_VEC (m), eigenvalue = raw_VEC (m);
 	autoVEC work = raw_VEC (20 * m);
@@ -311,14 +305,14 @@ autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double half
 	Melder_require (peak != 0.0,
 		U"VEC_firstSlepianWindow: degenerate eigenvector.");
 	for (integer i = 1; i <= m; i ++)
-		window [i] = window [n + 1 - i] = z [i] / peak;
+		window [i] = window [numberOfSamples + 1 - i] = z [i] / peak;
 	return window;
 }
 
 /*
-	The first numberOfDPSS discrete prolate spheroidal sequences (Slepian tapers) of length numberOfDataPoints
+	The first numberOfDPSS discrete prolate spheroidal sequences (Slepian tapers) of length numberOfSamples
 	with half bandwidth normalizedSpectralWidth = W (cycles per sample, 0 < W < 0.5).
-	Result: numberOfDPSS x numberOfDataPoints, row k + 1 is taper k (k = 0, 1, ...), orthonormal (sum h^2 = 1).
+	Result: numberOfDPSS x numberOfSamples, row k + 1 is taper k (k = 0, 1, ...), orthonormal (sum h^2 = 1).
 	Sign convention (Percival & Walden 1993, as in scipy.signal.windows.dpss):
 		even tapers (k = 0, 2, ...) have a positive sum,
 		odd tapers (k = 1, 3, ...), and even tapers whose sum is numerically zero, start with a positive lobe.
@@ -337,28 +331,28 @@ autoVEC VEC_firstSlepianWindow (integer n, double samplingFrequency, double half
 	and interleave: taper 2j from the (j+1)-th largest even solution, taper 2j+1 from the (j+1)-th largest odd one.
 	Each folded problem is solved with dstevr (bisection + inverse iteration for a subset of indices).
 */
-autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, double normalizedSpectralWidth, integer numberOfDPSS) {
+autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfSamples, double normalizedSpectralWidth, integer numberOfDPSS) {
 	try {
-		const integer n = numberOfDataPoints;
-		Melder_require (n >= 1,
+		Melder_require (numberOfSamples >= 1,
 			U"The number of data points should be at least 1.");
 		Melder_require (normalizedSpectralWidth > 0.0 && normalizedSpectralWidth < 0.5,
 			U"The normalized spectral width should be in the interval (0, 0.5).");
-		Melder_require (numberOfDPSS >= 1 && numberOfDPSS <= n,
-			U"The number of sequences should be between 1 and the number of data points (", n, U").");
+		Melder_require (numberOfDPSS >= 1 && numberOfDPSS <= numberOfSamples,
+			U"The number of sequences should be between 1 and the number of data points ("
+			, numberOfSamples, U").");
 		const double cos2piw = cos (2.0 * NUMpi * normalizedSpectralWidth);
-		const bool nIsOdd = ( n % 2 == 1 );
-		const integer m = (n + 1) / 2;
+		const bool nIsOdd = ( numberOfSamples % 2 == 1 );
+		const integer m = (numberOfSamples + 1) / 2;
 		const integer numberOfEven = (numberOfDPSS + 1) / 2, numberOfOdd = numberOfDPSS / 2;
 		auto diagonal = [&] (integer i) { 
-			const double x = 0.5 * double (n + 1 - 2 * i);
+			const double x = 0.5 * double (numberOfSamples + 1 - 2 * i);
 			return x * x * cos2piw;
 		};
 		auto offDiagonal = [&] (integer i) {
-			return 0.5 * double (i) * double (n - i);
+			return 0.5 * double (i) * double (numberOfSamples - i);
 		};   // T [i] [i + 1]
 
-		autoEigen dpss = Eigen_create (numberOfDPSS, n);
+		autoEigen dpss = Eigen_create (numberOfDPSS, numberOfSamples);
 		VEC eigenvalues = dpss -> eigenvalues.get();
 		/*
 			Even tapers.
@@ -379,7 +373,7 @@ autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, dou
 			for (integer j = 1; j <= numberOfEven; j ++) {
 				VEC h = dpss -> eigenvectors.row (2 * j - 1);
 				for (integer i = 1; i <= m; i ++)
-					h [i] = h [n + 1 - i] = z -> eigenvectors [j] [i];
+					h [i] = h [numberOfSamples + 1 - i] = z -> eigenvectors [j] [i];
 				if (nIsOdd)
 					h [m] *= NUMsqrt2;
 				eigenvalues [2 * j - 1] = z -> eigenvalues [j];
@@ -388,7 +382,7 @@ autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, dou
 		/*
 			Odd tapers (centre sample is zero for odd n).
 		*/
-		const integer mOdd = n / 2;
+		const integer mOdd = numberOfSamples / 2;
 		if (numberOfOdd > 0) {
 			Melder_assert (mOdd >= numberOfOdd);
 			autoVEC d = raw_VEC (mOdd), e = zero_VEC (mOdd);
@@ -404,16 +398,16 @@ autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, dou
 				VEC h = dpss -> eigenvectors.row (2 * j);
 				for (integer i = 1; i <= mOdd; i ++) {
 					h [i] = z -> eigenvectors [j] [i];
-					h [n + 1 - i] = - z -> eigenvectors [j] [i];
+					h [numberOfSamples + 1 - i] = - z -> eigenvectors [j] [i];
 				}
-				// for odd n, h [m] stays 0 ()
+				// for odd numberOfSamples, h [m] stays 0 ()
 				eigenvalues [2 * j] = z -> eigenvalues [j];
 			}
 		}
 		/*
 			Unit energy and sign convention.
 		*/
-		const double threshold = std::max (1e-7, 1.0 / n);   // as in Percival & Walden / scipy
+		const double threshold = std::max (1e-7, 1.0 / numberOfSamples);   // as in Percival & Walden / scipy
 		for (integer k = 1; k <= numberOfDPSS; k ++) {
 			VEC h = dpss -> eigenvectors.row (k);
 			h  /=  NUMnorm (h, 2.0);
@@ -424,10 +418,10 @@ autoEigen getDiscreteProlateSpheroidalSequences (integer numberOfDataPoints, dou
 			*/
 			const double sum = NUMsum (h);
 			bool flip = false;
-			if (isEvenTaper && fabs (sum) > 1e-10 * sqrt (double (n)))
+			if (isEvenTaper && fabs (sum) > 1e-10 * sqrt (double (numberOfSamples)))
 				flip = ( sum < 0.0 );
 			else
-				for (integer i = 1; i <= n; i ++)
+				for (integer i = 1; i <= numberOfSamples; i ++)
 					if (h [i] * h [i] > threshold) {
 						flip = ( h [i] < 0.0 );
 						break;
