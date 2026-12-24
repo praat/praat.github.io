@@ -1723,10 +1723,9 @@ autoSound Sound_trimSilences (Sound me, double trimDuration, bool onlyAtStartAnd
 			The following guards against removing *all* of the sound.
 		*/
 		Melder_require (trimLabel [0] != U'\0',
-			U"The trim label should not be empty.");
+			U"The trim label should not be empty.");   // because the empty label is reserved for sounding stuff and one-interval tiers; see the two cases below
 
 		const conststring32 silentLabel = U"silent", soundingLabel = U"sounding";
-		const conststring32 copyLabel = U"";
 		autoTextGrid tg = Sound_to_TextGrid_detectSilences (me, minPitch, timeStep, silenceThreshold, minSilenceDuration, minSoundingDuration, silentLabel, soundingLabel);
 		autoIntervalTier itg = Data_copy ((IntervalTier) tg -> tiers->at [1]);
 		IntervalTier tier = (IntervalTier) tg -> tiers->at [1];
@@ -1738,7 +1737,7 @@ autoSound Sound_trimSilences (Sound me, double trimDuration, bool onlyAtStartAnd
 				conststring32 label = trimLabel;
 				if (tier -> intervals.size == 1) {   // current interval is both the first and the last: very special
 					// all of the sound is silent: do nothing
-					label = copyLabel;
+					label = U"";   // this works because it's different from trimLabel; the first case referred to above
 				} else if (iint == 1) {   // first is special
 					const double trim_t = ti -> xmax - trimDuration;
 					IntervalTier_moveRightBoundary (itg.get(), iint, trim_t);
@@ -1757,7 +1756,7 @@ autoSound Sound_trimSilences (Sound me, double trimDuration, bool onlyAtStartAnd
 				}
 				TextInterval_setText (ati, label);
 			} else {   // sounding
-				TextInterval_setText (ati, copyLabel);
+				TextInterval_setText (ati, U"");   // the second case referred to above
 			}
 		}
 		autoSound thee = Sound_IntervalTier_cutPartsMatchingLabel (me, itg.get(), trimLabel);
