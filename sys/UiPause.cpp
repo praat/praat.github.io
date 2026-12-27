@@ -20,9 +20,11 @@
 #include "praatP.h"
 
 static autoUiForm thePauseForm;
+static bool thePauseForm_underConstruction = false;
 static int thePauseForm_clicked = 0;
 static int theCancelContinueButton = 0;
 static Interpreter thePauseForm_interpreterReference;  // TODO: this should be a weak_ptr to the InterpreterStack
+static InterpreterHandle thePauseForm_interpreterHandle;
 static structMelderFolder thePauseForm_savedFolder;   // TODO: probably remove
 static Editor thePauseForm_savedEditorReference;
 
@@ -162,12 +164,13 @@ void UiPause_begin (GuiWindow topShell, Editor optionalPauseWindowOwningEditor, 
 	Melder_assert (interpreter);
 	if (interpreter -> isInSecondPass)
 		return;   // this can happen in `pauseScript()` and in `pause`.
-	if (thePauseForm)
+	if (thePauseForm && ! thePauseForm_underConstruction)
 		Melder_throw (Melder_upperCaseAppName(), U" cannot have more than one pause form at a time.");
 	thePauseForm = UiForm_create (topShell, optionalPauseWindowOwningEditor, Melder_cat (U"Pause: ", title),
 		thePauseFormOkCallback, interpreter,   // pass interpreter as closure!
 		nullptr, nullptr
 	);
+	thePauseForm_underConstruction = true;
 }
 void UiPause_real (conststring32 label, conststring32 defaultValue) {
 	if (! thePauseForm)
@@ -326,6 +329,7 @@ int UiPause_end (int numberOfContinueButtons, int defaultContinueButton, int can
 		*/
 		UiForm_destroyWhenUnmanaged (thePauseForm.get());
 		UiForm_do (thePauseForm.get(), false);
+		thePauseForm_underConstruction = false;
 		return 0;
 	}
 }
@@ -337,13 +341,23 @@ void UiPause_pauseScript (GuiWindow topShell, Editor optionalPauseWindowOwningEd
 		Melder_assert (! thePauseForm);
 		interpreter -> isInSecondPass = false;
 	} else {
-		if (thePauseForm)
+		/*
+			Simulate `UiPause_begin()`.
+		*/
+		if (thePauseForm && ! thePauseForm_underConstruction)
 			Melder_throw (Melder_upperCaseAppName(), U" cannot have more than one pause form at a time.");
 		thePauseForm = UiForm_create (topShell, optionalPauseWindowOwningEditor, U"Pause: stop or continue",
 			thePauseFormOkCallback, interpreter,   // pass interpreter as closure!
 			nullptr, nullptr
 		);
+		thePauseForm_underConstruction = true;
+		/*
+			Simulate `UiPause_comment()`.
+		*/
 		UiForm_addComment (thePauseForm.get(), nullptr, text);
+		/*
+			Simulate `UiPause_end()`.
+		*/
 		thePauseForm_interpreterReference = interpreter;
 		thePauseForm_savedEditorReference = interpreter -> optionalDynamicEnvironmentEditor();
 		UiForm_setPauseForm (thePauseForm.get(), 1, 1, 0,
@@ -361,6 +375,7 @@ void UiPause_pauseScript (GuiWindow topShell, Editor optionalPauseWindowOwningEd
 		*/
 		UiForm_destroyWhenUnmanaged (thePauseForm.get());
 		UiForm_do (thePauseForm.get(), false);
+		thePauseForm_underConstruction = false;
 	}
 }
 
