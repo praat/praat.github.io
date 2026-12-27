@@ -550,6 +550,7 @@ template <class T>
 class SomeThingHandle {
 	integer _id;
 public:
+	SomeThingHandle (): _id (0) { }
 	SomeThingHandle (T *me) {
 		if (my idOfExistingThing == 0)
 			Thing_share (me);
@@ -557,7 +558,7 @@ public:
 	}
 	T *get() {
 		auto it = theSharedThings. find (our _id);
-		return it == theSharedThings.end() ? nullptr : it -> second. thing;
+		return it == theSharedThings.end() ? nullptr : static_cast <T *> (it -> second. thing);
 	}
 	explicit operator bool () const noexcept {
 		return theSharedThings. find (our _id) != theSharedThings.end();

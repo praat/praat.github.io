@@ -11,7 +11,7 @@ xlsxio_read.c, xlsxio_read_sharedstrings.c, xlsxio_private.h, xlsxio_read.h,
 xlsxio_read_sharedstrings.h, xlsxio_version.h to praat/external/xlsxio
 
 1.2. Create the corresponding meson.build & Makefile
-Rewrite the'-DUSE_MINIZIP' compiler switch in the xlsxio_private.h as
+Rewrite the'-DUSE_MINIZIP' compiler switch in `xlsxio_private.h` as
 #if ! defined (USE_MINIZIP) && ! defined (USE_MINIZIP_NG) && ! defined (USE_LIBZIP)
 	#define USE_MINIZIP  1
 #endif
