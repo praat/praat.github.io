@@ -23,32 +23,33 @@
 #include "SoundFrames.h"
 #include "Sound_to_PowerCepstrogram.h"
 
-autoPowerCepstrogram Sound_to_PowerCepstrogram (constSound me, double pitchFloor, double dt, double maximumFrequency, double preEmphasisFrequency) {
+autoPowerCepstrogram Sound_to_PowerCepstrogram (constSound me, double pitchFloor, double timeStep, double maximumFrequency, double preEmphasisFrequency) {
 	try {
 		const kSound_windowShape windowShape = kSound_windowShape::GAUSSIAN_2;
 		const double effectiveAnalysisWidth = 3.0 / pitchFloor; // minimum analysis window has 3 periods of lowest pitch
 		const double physicalAnalysisWidth = getPhysicalAnalysisWidth (effectiveAnalysisWidth, windowShape);
 		const double physicalSoundDuration = my dx * my nx;
-		volatile const double windowDuration = Melder_clippedRight (physicalAnalysisWidth, physicalSoundDuration);
 		Melder_require (physicalSoundDuration >= physicalAnalysisWidth,
 			U"Your sound is too short:\n"
 			U"it should be longer than ", physicalAnalysisWidth, U" s."
 		);
 		const double samplingFrequency = 2.0 * maximumFrequency;
 		autoSound input = Sound_resampleAndOrPreemphasize (me, maximumFrequency, 50_integer, preEmphasisFrequency);
-		double t1;
-		integer nFrames;
-		Sampled_shortTermAnalysis (input.get(), windowDuration, dt, & nFrames, & t1);
-		const integer soundFrameSize = getSoundFrameSize (physicalAnalysisWidth, input -> dx);
-		const integer numberOfFourierSamples = Melder_clippedLeft (2_integer, Melder_iroundUpToPowerOfTwo (soundFrameSize));
-		const integer numberOfFrequencies = numberOfFourierSamples / 2 + 1;
-		const double qmax = 0.5 * numberOfFourierSamples / samplingFrequency, dq = 1.0 / samplingFrequency;
-		autoPowerCepstrogram output = PowerCepstrogram_create (my xmin, my xmax, nFrames, dt, t1, 0, qmax, numberOfFrequencies, dq, 0);
-		bool subtractFrameMean = true;
+		const bool subtractFrameMean = true;
+		const integer interpolationFactor = 1;
+		autoSoundFrames sf = SoundFrames_create (input.get(), timeStep, effectiveAnalysisWidth,
+			windowShape, subtractFrameMean, interpolationFactor, false);
+		const integer numberOfFourierSamples = sf -> numberOfFourierSamples;
+		const integer numberOfFrequencies = sf -> numberOfFrequencies;
+		const double qmax = 0.5 * numberOfFourierSamples / samplingFrequency;
+		const double dq = 1.0 / samplingFrequency;
+		autoPowerCepstrogram output = PowerCepstrogram_create (my xmin, my xmax,
+			sf -> numberOfFrames, timeStep, sf -> firstTime, 0, qmax, numberOfFrequencies, dq, 0);
 		const double cepstrumScaling = 1.0 / (input -> dx * numberOfFourierSamples);
 
-		MelderThread_PARALLEL (nFrames, 10) {
-			autoSoundFrames soundFrames = SoundFrames_create (input.get(), output.get(), effectiveAnalysisWidth, windowShape, subtractFrameMean, 1);
+		MelderThread_PARALLEL (sf -> numberOfFrames, 10) {
+			autoSoundFrames soundFrames = SoundFrames_create (input.get(), output.get(),
+				effectiveAnalysisWidth, windowShape, subtractFrameMean, interpolationFactor, true);
 			autoVEC fourierSamples = raw_VEC (numberOfFourierSamples);
 			MelderThread_FOR (iframe) {
 				

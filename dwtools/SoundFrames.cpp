@@ -21,39 +21,33 @@
 
 Thing_implement (SoundFrames, Thing, 0);
 
-/*void structSoundFrames :: init (constSound input, double timeStep, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor)
+void structSoundFrames :: init_phase1 (constSound input, double timeStep,
+	double effectiveAnalysisWidth, kSound_windowShape windowShape)
 {
+	Melder_assert (timeStep > 0.0); // depends on the analysis!
+	our timeStep = timeStep;
 	our inputSound = input;
 	our physicalAnalysisWidth = getPhysicalAnalysisWidth (effectiveAnalysisWidth, windowShape);
-	Melder_assert (timeStep > 0.0); // depends on the analysis!
-	output -> dx = timeStep; //TODO: there is no output yet
-	Sampled_shortTermAnalysis (inputSound, physicalAnalysisWidth, output -> dx, & output -> nx, & output -> x1);
-	initCommon (windowShape, subtractChannelMean, interpolationFactor);
-}*/
-	
-void structSoundFrames :: init_fixedSampling (constSound input, mutableSampled output, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor)
-{
-	Melder_assert (input -> xmin == output -> xmin && input -> xmax == output -> xmax);
-	our inputSound = input;
-	our output = output;
-	our physicalAnalysisWidth = getPhysicalAnalysisWidth (effectiveAnalysisWidth, windowShape);	
-	initCommon (windowShape, subtractChannelMean, interpolationFactor);
+	our windowShape = windowShape;
+	Sampled_shortTermAnalysis (inputSound, physicalAnalysisWidth, timeStep, & our numberOfFrames, & our firstTime);
 }
 
-void structSoundFrames :: initCommon (kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor)
+void structSoundFrames :: init_phase1 (constSound input, constSampled sampled,
+	double effectiveAnalysisWidth, kSound_windowShape windowShape)
 {
+	Melder_assert (input -> xmin == sampled -> xmin && input -> xmax == sampled -> xmax);
+	our inputSound = input;
 	our windowShape = windowShape;
-	our subtractChannelMean = subtractChannelMean;
-	our interpolationFactor = interpolationFactor;
-	soundFrameSize = getSoundFrameSize (physicalAnalysisWidth, inputSound -> dx);
-	windowFunction = windowShape_VEC (windowShape, soundFrameSize);
-	soundFrame = raw_VEC (soundFrameSize);
-	frameAsSound = Sound_create (inputSound -> ny, 0.0, soundFrameSize * inputSound -> dx, soundFrameSize,
-		inputSound -> dx, 0.5 * inputSound -> dx);
-	Melder_assert (soundFrame.size == soundFrameSize);
+	our physicalAnalysisWidth = getPhysicalAnalysisWidth (effectiveAnalysisWidth, windowShape);
+	our timeStep = sampled -> dx;
+	our firstTime = sampled -> x1;
+	our numberOfFrames = sampled -> nx;
+}
 
+void structSoundFrames :: init_phase1_common (bool subtractChannelMean, integer interpolationFactor) {
+	our subtractChannelMean = subtractChannelMean;
+	our soundFrameSize = getSoundFrameSize (physicalAnalysisWidth, inputSound -> dx);
+	our interpolationFactor = interpolationFactor;
 	if (interpolationFactor < 0)
 		return;
 	Melder_require (interpolationFactor == 0 || interpolationFactor == 1 || interpolationFactor == 2 || interpolationFactor == 4,
@@ -64,6 +58,36 @@ void structSoundFrames :: initCommon (kSound_windowShape windowShape, bool subtr
 		our numberOfFourierSamples *= interpolationFactor;
 	}
 	our numberOfFrequencies = numberOfFourierSamples / 2 + 1;
+		
+	
+}
+
+void structSoundFrames :: init (constSound input, double timeStep, double effectiveAnalysisWidth,
+ 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor, bool allocate)
+{
+	init_phase1 (input, timeStep, effectiveAnalysisWidth, windowShape);
+	init_phase1_common (subtractChannelMean, interpolationFactor);
+	if (allocate)
+		init_phase2 ();
+}
+
+void structSoundFrames :: init (constSound input, constSampled sampled, double effectiveAnalysisWidth,
+ 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor, bool allocate)
+{
+	init_phase1 (input, sampled, effectiveAnalysisWidth, windowShape);
+	init_phase1_common (subtractChannelMean, interpolationFactor);
+	if (allocate)
+		init_phase2 ();
+}
+	
+void structSoundFrames :: init_phase2 () {
+	windowFunction = windowShape_VEC (windowShape, soundFrameSize);
+	soundFrame = raw_VEC (soundFrameSize);
+	frameAsSound = Sound_create (inputSound -> ny, 0.0, soundFrameSize * inputSound -> dx,
+		soundFrameSize, inputSound -> dx, 0.5 * inputSound -> dx);
+	Melder_assert (soundFrame.size == soundFrameSize);
+	if (interpolationFactor < 0)
+		return;
 	our fourierSamples = raw_VEC (numberOfFourierSamples);
 	our fourierSamples_channel = raw_VEC (numberOfFourierSamples);
 	our onesidedPowerSpectrum = raw_VEC (numberOfFrequencies);
@@ -106,8 +130,11 @@ VEC structSoundFrames :: getOneSidedPowerSpectrum (integer iframe) {
 }
 
 Sound structSoundFrames :: getSoundFrame (integer iframe) {
-	const double midTime = Sampled_indexToX (output, iframe);
-	integer startSample = Sampled_xToNearestIndex (inputSound, midTime - 0.5 * physicalAnalysisWidth); // approximation
+	Melder_assert (frameAsSound);
+	Melder_assert (iframe >= 1 && iframe <= numberOfFrames);
+	const double midTime = firstTime + (iframe - 1) * timeStep;
+	integer startSample = Sampled_xToNearestIndex (inputSound, midTime -
+		0.5 * (soundFrameSize - 1) * inputSound -> dx); // approximation
 	const integer numberOfChannels = inputSound -> ny;
 	for (integer ichannel = 1; ichannel <= numberOfChannels; ichannel ++) {
 		VEC soundChannel = inputSound -> z.row (ichannel), soundFrameChannel = frameAsSound -> z.row (ichannel);
@@ -132,14 +159,28 @@ VEC structSoundFrames :: getMonoSoundFrame (integer iframe) {
 }
 
 autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractFrameMean, integer interpolationFactor)
+	kSound_windowShape windowShape, bool subtractFrameMean, integer interpolationFactor, bool allocate)
 {
 	try {
 		autoSoundFrames me = Thing_new (SoundFrames);
-		my init_fixedSampling (input, output, effectiveAnalysisWidth, windowShape, subtractFrameMean, interpolationFactor);
+		my init (input, output, effectiveAnalysisWidth, windowShape, subtractFrameMean, 
+				interpolationFactor, allocate);
 		return me;
 	} catch (MelderError) {
 		Melder_throw (U"SoundFrames (with Sampled) could not be created.");
+	}
+}
+
+autoSoundFrames SoundFrames_create (constSound input, double timeStep, double effectiveAnalysisWidth,
+	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor, bool allocate)
+{
+	try {
+		autoSoundFrames me = Thing_new (SoundFrames);
+		my init (input, timeStep, effectiveAnalysisWidth, windowShape,
+			subtractChannelMean, interpolationFactor, allocate);
+		return me;
+	} catch (MelderError) {
+		Melder_throw (U"SoundFrames (with timeStep) could not be created.");
 	}
 }
 

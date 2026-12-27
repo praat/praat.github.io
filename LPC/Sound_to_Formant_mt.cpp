@@ -29,7 +29,7 @@ static void Sound_to_Formant_common (constSound inputSound, double& dt, double n
 	try {
 		if (dt <= 0.0)
 			dt = effectiveAnalysisWidth / 4.0;
-		autoSound resampled = Sound_resampleAndOrPreemphasize (inputSound, maximumFrequency, 50, preEmphasisFrequency);
+		sound = Sound_resampleAndOrPreemphasize (inputSound, maximumFrequency, 50, preEmphasisFrequency);
 		const integer numberOfPoles = 2.0 * numberOfFormants_real;
 		const double physicalAnalysisWidth = getPhysicalAnalysisWidth2 (effectiveAnalysisWidth, kSound_windowShape::GAUSSIAN_2);
 		integer numberOfFrames;
@@ -45,7 +45,6 @@ static void Sound_to_Formant_common (constSound inputSound, double& dt, double n
 		autoLPC lpc = LPC_createCompletelyInitialized (sound -> xmin, sound -> xmax, formant -> nx, formant -> dx,
 				formant -> x1, numberOfPoles, sound -> dx);
 		outputLPC = lpc.move();
-		sound = resampled.move();
 	} catch (MelderError) {
 		Melder_throw (U"Cannot create Formant or LPC or Sound.");
 	}
@@ -74,7 +73,7 @@ void Sound_into_Formant_burg (constSound me, mutableLPC intermediateLPC, mutable
 
 	MelderThread_PARALLEL (outputFormant -> nx, thresholdNumberOfFramesPerThread) {
 		autoSoundFrames soundFrames = SoundFrames_create (me, intermediateLPC, effectiveAnalysisWidth,
-				kSound_windowShape::GAUSSIAN_2, true, -1);
+				kSound_windowShape::GAUSSIAN_2, true, -1, true);
 		integer info;
 		autoVEC aa = raw_VEC (order);
 		autoVEC b1 = raw_VEC (soundFrames -> soundFrameSize);
@@ -102,7 +101,7 @@ autoFormant Sound_to_Formant_burg_mt (constSound me, double dt, double numberOfF
 		autoLPC intermediateLPC;
 		Sound_to_Formant_common (me, dt, numberOfFormants, maximumFrequency, effectiveAnalysisWidth,
 				preEmphasisFrequency, safetyMargin, outputFormant, intermediateLPC, sound);
-		Sound_into_Formant_burg (me, intermediateLPC.get(), outputFormant.get(), effectiveAnalysisWidth, safetyMargin);
+		Sound_into_Formant_burg (sound.get(), intermediateLPC.get(), outputFormant.get(), effectiveAnalysisWidth, safetyMargin);
 		return outputFormant;
 	} catch (MelderError) {
 		Melder_throw (U"Could not create Formant (burg).");
