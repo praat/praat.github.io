@@ -472,7 +472,6 @@ autoTextGrid SpeechSynthesizer_Sound_TextInterval_align (
 	const double silenceThreshold,
 	const double minSilenceDuration, const double minSoundingDuration
 ) {
-	bool recordingTrimSucceeded = false;
 	try {
 		Melder_require (thy xmin == his xmin && thy xmax == his xmax,
 			U"Domains of Sound and TextGrid should be equal.");
@@ -499,7 +498,6 @@ trace(2);
 			autoMelderWarningOff nowarn;
 			soundTrimmed = Sound_trimSilencesAtStartAndEnd (thee, 0.0, minPitch, timeStep,
 					silenceThreshold, minSilenceDuration, minSoundingDuration, & startTimeOfSounding, & endTimeOfSounding);
-			recordingTrimSucceeded = true;
 		}
 trace (U"- silence-trimmed: ", soundTrimmed -> xmin, U" .. ", soundTrimmed -> xmax);
 		const double duration_soundTrimmed = soundTrimmed -> xmax - soundTrimmed -> xmin;
@@ -580,8 +578,6 @@ trace(8);
 trace(9);
 		return result;
 	} catch (MelderError) {
-		if (!recordingTrimSucceeded && !Melder_hasCrash() && Melder_hasError(U"No audio would remain after trimming."))
-			Melder_appendError(U"The selected interval was treated as silence.");
 		Melder_throw (U"SpeechSynthesizer & Sound & TextInterval: not aligned.");
 	}
 }

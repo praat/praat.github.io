@@ -72,6 +72,19 @@ SPDX-License-Identifier: MIT
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="7.0.04" date="2026-12-23">
+      <url type="details">https://github.com/praat/praat.github.io/releases/tag/v7.0.04</url>
+      <description>
+        <ul>
+          <li>Read from file... can now open .xlsx (Microsoft® Excel™) files as Table objects.</li>
+          <li>TextGrid window: removed a bug that could cause **Align interval** to crash if the interval had a certain amount of silence.</li>
+          <li>Sound or TextGrid window: removed a bug that could cause spectrogram drawing to crash if there were “grouped” windows with different time domains, or if a TextGrid was longer than its Sound.</li>
+          <li>**Import Corpus from TIMIT...**</li>
+          <li>Repair gaps in externally generated TextGrid files (as in the Jasmin-CGN corpus).</li>
+          <li>CPP: hidden setting for compatibility with Praat version 6.0.48.</li>
+        </ul>
+      </description>
+    </release>
     <release version="7.0.03" date="2026-11-08">
       <url type="details">https://github.com/praat/praat.github.io/releases/tag/v7.0.03</url>
       <description>

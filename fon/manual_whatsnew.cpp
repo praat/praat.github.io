@@ -29,6 +29,15 @@ R"~~~(
 
 Latest changes in Praat.
 
+##7.0.04# (23 December 2026)
+• @@Read from file...@ can now open .xlsx (Microsoft\re Excel\tm) files as Table objects.
+• TextGrid window: removed a bug that could cause ##Align interval# to crash if the interval had a certain amount of silence.
+• Sound or TextGrid window: removed a bug that could cause spectrogram drawing to crash if there were “grouped” windows with different time domains,
+  or if a TextGrid was longer than its Sound.
+• ##Import Corpus from TIMIT...#
+• Repair gaps in externally generated TextGrid files (as in the Jasmin-CGN corpus).
+• CPP: hidden setting for compatibility with Praat version 6.0.48.
+
 ##7.0.03# (8 November 2026)
 • Allow concurrent use of Praat 6 and Praat 7.
 • Prevent potential division by zero in ##Sound: To Pitch...# (this could cause incomplete drawing in the Pitch window).

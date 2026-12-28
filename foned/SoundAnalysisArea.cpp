@@ -142,10 +142,11 @@ static void tryToComputeSpectrogram (SoundAnalysisArea me) {
 	const double margin = ( my instancePref_spectrogram_windowShape() == kSound_to_Spectrogram_windowShape::GAUSSIAN ?
 			my instancePref_spectrogram_windowLength() : 0.5 * my instancePref_spectrogram_windowLength() );
 	try {
-		my d_spectrogramList = SpectrogramList_create ();   // also throws away the old one
+		// my d_spectrogramList. reset();   // TODO: is it OK to not throw away the old spectrogram if there is no sound? Same question for pitch and formants...
 		autoSound sound = extractSoundOrNull (me, my startWindow() - margin, my endWindow() + margin);
 		if (! sound)
 			return;
+		my d_spectrogramList = SpectrogramList_create ();   // also throws away the old one
 		if (sound -> ny == 3 && my instancePref_spectrogram_threeChannelsIsRGB()) {
 			for (integer ichan = 1; ichan <= 3; ichan ++) {
 				autoSound channel = Sound_extractChannel (sound.get(), ichan);

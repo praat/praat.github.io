@@ -39,11 +39,11 @@ The following people contributed source code to Praat:
 	Blake3 and Zlib.
 , David Weenink:
 	@@feedforward neural networks@, @@principal component analysis@, @@multidimensional scaling@, @@discriminant analysis@, @LPC,
-	@@KlattGrid|Acoustic synthesis (Klatt)@, automatic alignment, @VowelEditor, @FormantPath,
-	and adaptation of GSL, @LAPACK, fftpack, regular expressions, @eSpeak, Ogg Vorbis, Opus and LAME.
+	@@KlattGrid|Acoustic synthesis (Klatt)@, automatic alignment, @VowelEditor, @FormantPath, @@PowerCepstrum: Get peak prominence...|Cepstral Peak Prominence@,
+	and adaptation of GSL, @LAPACK, fftpack, regular expressions, @eSpeak, Ogg Vorbis, Opus, LAME, Expat and XLSX I/O.
 , Anastasia Shchupak: @@transcription with whisper.cpp|automatic speech recognition with word-level timestamps@,
 	@@speaker diarization with adapted pyannote.audio|automatic speaker diarization@,
-	and adaptation of @@whisper.cpp@, @@Silero VAD@ and @@pyannote.audio@.
+	and adaptation of @@whisper.cpp@, @@Silero VAD@, @@pyannote.audio@ and WeSpeaker.
 , Erez Volk: adaptation of FLAC and MAD.
 , Stefan de Konink and Franz Brauße: major help in port to GTK.
 , Tom Naughton: major help in port to Cocoa.
@@ -89,6 +89,10 @@ We included the following freely available software libraries in Praat (sometime
 	and Andrew Zisserman (@@VoxCeleb CC-BY-4.0 license@).
 , Blake3: cryptographic hashes by Jack O’Connor, Samuel Neves, Jean-Philippe Aumasson and Zooko (@@CC0 1.0@).
 , zlib: compression by Jean-loup Gailly and decompression by Mark Adler (@@Zlib license@), version 1.3.2.1 of 17 February 2026.
+, Expat: reading XML files by Thai Open Source Software Center Ltd, Clark Cooper, Fred L. Drake, Jr., Greg Stein, Karl Waclawek, Sebastian Pipping,
+	Cristian Rodríguez, Thomas Beutlich, Rhodri James, Thijs Schreijer, Hanno Böck, Sony Corporation (Snild Dolkow), Taichi Haradaguchi,
+	Matthew Fernandez, Braian Plaku, and Xisco Fauli (@@Expat MIT License@), version 2.10.0 of 2 November 2026.
+, XLSX I/O: reading Microsft\re Excel\tm files by Brecht Sanders (@@XLSX I/O MIT License@), version 0.2.37 of 17 March 2018.
 
 Our own parts of the source code of Praat are distributed either under the
 @@General Public License, version 2@ or later, or under the @@General Public License, version 3@ or later.
@@ -285,6 +289,94 @@ Here is the pyannote.audio license text:
 	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 	SOFTWARE.
+`
+################################################################################
+"Expat MIT License"
+© Brecht Sanders; introductory paragraph by Paul Boersma 2026
+
+The Praat source code contains a copy of the expat library for reading XML files
+(see @Acknowledgments). Here is the Expat license text:
+
+`
+                            __  __            _
+                         ___\ \/ /_ __   __ _| |_
+                        / _ \\  /| '_ \ / _` | __|
+                       |  __//  \| |_) | (_| | |_
+                        \___/_/\_\ .__/ \__,_|\__|
+                                 |_| XML parser
+
+   Copyright (c) 1997-2000 Thai Open Source Software Center Ltd
+   Copyright (c) 2000      Clark Cooper <coopercc@users.sourceforge.net>
+   Copyright (c) 2000-2005 Fred L. Drake, Jr. <fdrake@users.sourceforge.net>
+   Copyright (c) 2001-2002 Greg Stein <gstein@users.sourceforge.net>
+   Copyright (c) 2002-2016 Karl Waclawek <karl@waclawek.net>
+   Copyright (c) 2016-2026 Sebastian Pipping <sebastian@pipping.org>
+   Copyright (c) 2016      Cristian Rodríguez <crrodriguez@opensuse.org>
+   Copyright (c) 2016      Thomas Beutlich <tc@tbeu.de>
+   Copyright (c) 2017      Rhodri James <rhodri@wildebeest.org.uk>
+   Copyright (c) 2022      Thijs Schreijer <thijs@thijsschreijer.nl>
+   Copyright (c) 2023      Hanno Böck <hanno@gentoo.org>
+   Copyright (c) 2023      Sony Corporation / Snild Dolkow <snild@sony.com>
+   Copyright (c) 2024      Taichi Haradaguchi <20001722@ymail.ne.jp>
+   Copyright (c) 2025      Matthew Fernandez <matthew.fernandez@gmail.com>
+   Copyright (c) 2026      Braian Plaku <braianplaku@gmail.com>
+   Copyright (c) 2026      Xisco Fauli <xiscofauli@libreoffice.org>
+   Licensed under the MIT license:
+
+   Permission is  hereby granted,  free of charge,  to any  person obtaining
+   a  copy  of  this  software   and  associated  documentation  files  (the
+   "Software"),  to  deal in  the  Software  without restriction,  including
+   without  limitation the  rights  to use,  copy,  modify, merge,  publish,
+   distribute, sublicense, and/or sell copies of the Software, and to permit
+   persons  to whom  the Software  is  furnished to  do so,  subject to  the
+   following conditions:
+
+   The above copyright  notice and this permission notice  shall be included
+   in all copies or substantial portions of the Software.
+
+   THE  SOFTWARE  IS  PROVIDED  "AS  IS",  WITHOUT  WARRANTY  OF  ANY  KIND,
+   EXPRESS  OR IMPLIED,  INCLUDING  BUT  NOT LIMITED  TO  THE WARRANTIES  OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
+   NO EVENT SHALL THE AUTHORS OR  COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+   DAMAGES OR  OTHER LIABILITY, WHETHER  IN AN  ACTION OF CONTRACT,  TORT OR
+   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+   USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+   SPDX-License-Identifier: MIT
+`
+################################################################################
+"XLSX I/O MIT License"
+© Thai Open Source Software Center Ltd, Clark Cooper, Fred L. Drake, Jr., Greg Stein, Karl Waclawek, Sebastian Pipping,
+	Cristian Rodríguez, Thomas Beutlich, Rhodri James, Thijs Schreijer, Hanno Böck, Sony Corporation (Snild Dolkow), Taichi Haradaguchi,
+	Matthew Fernandez, Braian Plaku, and Xisco Fauli; introductory paragraph by Paul Boersma 2026
+
+The Praat source code contains a copy of the XLSX I/O library for reading XLSX files,
+i.e. files created by Microsoft\re Excel\tm (see @Acknowledgments).
+
+Here is the XLSX I/O license text:
+
+`
+	MIT License
+
+	Copyright (C)  2016  Brecht Sanders  All Rights Reserved
+
+	Permission is hereby granted, free of charge, to any person obtaining a copy
+	of this software and associated documentation files (the "Software"), to deal
+	in the Software without restriction, including without limitation the rights
+	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+	copies of the Software, and to permit persons to whom the Software is
+	furnished to do so, subject to the following conditions:
+
+	The above copyright notice and this permission notice shall be included in
+	all copies or substantial portions of the Software.
+
+	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+	THE SOFTWARE.
 `
 ################################################################################
 "CC0 1.0"
