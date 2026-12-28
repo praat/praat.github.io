@@ -118,10 +118,9 @@ static void _LongSound_FLAC_convertFloats (LongSound me, const int32 *const samp
 		case 32: multiplier = (1.0 / 32768.0 / 65536.0); break;
 		default: multiplier = 0.0;
 	}
-	for (integer i = 0; i < 2; ++i) {
+	for (integer i = 0; i < my numberOfChannels; ++ i) {
 		const int32 *input = samples [i];
 		double *output = my compressedFloats [i];
-		if (! output ) continue;
 		for (integer j = 0; j < numberOfSamples; ++j)
 			output [j] = (double) input [j] * multiplier;
 		my compressedFloats [i] += numberOfSamples;
@@ -153,6 +152,8 @@ static FLAC__StreamDecoderWriteStatus _LongSound_FLAC_write (const FLAC__StreamD
 	integer numberOfSamples = header -> blocksize;
 	const integer bitsPerSample = header -> bits_per_sample;
 	(void) decoder;
+	if (header -> channels != my numberOfChannels)
+		return FLAC__STREAM_DECODER_WRITE_STATUS_ABORT;
 	if (numberOfSamples > my compressedSamplesLeft)
 		numberOfSamples = my compressedSamplesLeft;
 	if (numberOfSamples == 0)
@@ -169,11 +170,9 @@ static void _LongSound_FLAC_error (const FLAC__StreamDecoder * /* decoder */, FL
 }
 
 static void _LongSound_MP3_convertFloats (LongSound me, const MP3F_SAMPLE *channels [MP3F_MAX_CHANNELS], const integer numberOfSamples) {
-	for (integer i = 0; i < 2; ++i) {
+	for (integer i = 0; i < my numberOfChannels; ++ i) {
 		const MP3F_SAMPLE *input = channels [i];
 		double *output = my compressedFloats [i];
-		if (! output )
-			continue;
 		for (integer j = 0; j < numberOfSamples; ++j)
 			output [j] = mp3f_sample_to_float (input [j]);
 		my compressedFloats [i] += numberOfSamples;
@@ -276,8 +275,8 @@ autoLongSound LongSound_open (MelderFile file) {
 }
 
 static void _LongSound_FLAC_process (LongSound me, const integer firstSample, const integer numberOfSamples) {
-	my compressedSamplesLeft = numberOfSamples - 1;
-	if (! FLAC__stream_decoder_seek_absolute (my flacDecoder, firstSample))
+	my compressedSamplesLeft = numberOfSamples;
+	if (! FLAC__stream_decoder_seek_absolute (my flacDecoder, firstSample - 1))   // FLAC counts samples from 0
 		Melder_throw (U"Cannot seek in FLAC file ", & my file, U".");
 	while (my compressedSamplesLeft > 0) {
 		if (FLAC__stream_decoder_get_state (my flacDecoder) == FLAC__STREAM_DECODER_END_OF_STREAM)
@@ -294,12 +293,12 @@ static void _LongSound_FILE_seekSample (LongSound me, const integer firstSample)
 
 static void _LongSound_FLAC_readAudioToShort (LongSound me, int16 *buffer, const integer firstSample, const integer numberOfSamples) {
 	my compressedMode = COMPRESSED_MODE_READ_SHORT;
-	my compressedShorts = buffer + 1;
+	my compressedShorts = buffer;
 	_LongSound_FLAC_process (me, firstSample, numberOfSamples);
 }
 
 static void _LongSound_MP3_process (LongSound me, const integer firstSample, const integer numberOfSamples) {
-	if (! mp3f_seek (my mp3f, firstSample))
+	if (! mp3f_seek (my mp3f, firstSample - 1))   // mp3f counts samples from 0
 		Melder_throw (U"Cannot seek in MP3 file ", & my file, U".");
 	my compressedSamplesLeft = numberOfSamples;
 	if (! mp3f_read (my mp3f, numberOfSamples))
@@ -308,8 +307,8 @@ static void _LongSound_MP3_process (LongSound me, const integer firstSample, con
 
 static void _LongSound_MP3_readAudioToShort (LongSound me, int16 *buffer, const integer firstSample, const integer numberOfSamples) {
 	my compressedMode = COMPRESSED_MODE_READ_SHORT;
-	my compressedShorts = buffer + 1;
-	_LongSound_MP3_process (me, firstSample, numberOfSamples - 1);
+	my compressedShorts = buffer;
+	_LongSound_MP3_process (me, firstSample, numberOfSamples);
 }
 
 void LongSound_readAudioToFloat (LongSound me, const MAT buffer, const integer firstSample) {
@@ -411,11 +410,16 @@ void LongSound_saveChannelAsAudioFile (LongSound me, int audioFileType, integer 
 	try {
 		if (my numberOfChannels != 2)
 			Melder_throw (U"This audio file is not a stereo file. It does not have a ", channel == 0 ? U"left" : U"right", U" channel.");
+		/*
+			We can write 16, 24 or 32 bits. The encodings that take one byte per sample point
+			(8-bit, mu-law, A-law) or that are compressed (FLAC, MP3) are written with 16 bits.
+		*/
+		const int numberOfBitsPerSamplePoint = Melder_clipped (16, 8 * my numberOfBytesPerSamplePoint, 32);
 		autoMelderFile mfile = MelderFile_create (file);
 		if (file -> filePointer)
-			MelderFile_writeAudioFileHeader (file, audioFileType, my sampleRate, my nx, 1, 8 * my numberOfBytesPerSamplePoint);
-		writePartToOpenFile (me, audioFileType, 1, my nx, file, channel == 0 ? -1 : -2, 8 * my numberOfBytesPerSamplePoint);
-		MelderFile_writeAudioFileTrailer (file, audioFileType, my sampleRate, my nx, 1, 8 * my numberOfBytesPerSamplePoint);
+			MelderFile_writeAudioFileHeader (file, audioFileType, my sampleRate, my nx, 1, numberOfBitsPerSamplePoint);
+		writePartToOpenFile (me, audioFileType, 1, my nx, file, channel == 0 ? -1 : -2, numberOfBitsPerSamplePoint);
+		MelderFile_writeAudioFileTrailer (file, audioFileType, my sampleRate, my nx, 1, numberOfBitsPerSamplePoint);
 		mfile.close ();
 	} catch (MelderError) {
 		Melder_throw (U"Channel ", channel, U" of ", me, U": not written to sound file ", file, U".");
