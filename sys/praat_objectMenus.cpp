@@ -400,6 +400,7 @@ DO
 }
 
 FORM_SAVE (GRAPHICS_saveDemoWindowAsPdfFile, U"Save Demo window as PDF file", nullptr, U"praatDemoWindow.pdf") {
+	Melder_checkTrust (_interpreter_, U"save the contents of the Demo window to the PDF file\n", file);
 	Demo_saveToPdfFile (file);
 	END_NO_NEW_DATA
 }
