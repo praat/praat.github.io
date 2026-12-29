@@ -22,17 +22,13 @@
 #include "Spectrum.h"
 #include "NUM2.h"
 
-// TODO Remove the Sound_into_LPC variants. Only preemplasis here
-
-void checkLPCAnalysisParameters_e (double sound_dx, integer sound_nx, double physicalAnalysisWidth, integer predictionOrder) {
+void LPCRequires (double sound_dx, integer sound_nx, double physicalAnalysisWidth, integer predictionOrder) {
 	volatile const double physicalDuration = sound_dx * sound_nx;
 	Melder_require (physicalAnalysisWidth <= physicalDuration,
 		U"Your sound is shorter than two window lengths. "
 		"Either your sound is too short or your window is too long."
 	);
-	/*
-		We round the minimum duration to be able to use asserterror in testing scripts.
-	*/
+	// we round the minimum duration to be able to use asserterror in testing scripts.
 	conststring32 minimumDurationRounded = Melder_fixed (predictionOrder * sound_dx , 5);
 	const integer approximateNumberOfSamplesPerWindow = Melder_iroundDown (physicalAnalysisWidth / sound_dx);
 	Melder_require (approximateNumberOfSamplesPerWindow > predictionOrder,
@@ -42,23 +38,27 @@ void checkLPCAnalysisParameters_e (double sound_dx, integer sound_nx, double phy
 	);
 }
 
-static void Sound_to_LPC_common_e (constSound inputSound, int predictionOrder, double effectiveAnalysisWidth, double dt,
-	double preEmphasisFrequency, autoSound& outputSound, autoLPC& outputLPC)
+static void Sound_to_LPC_common_e (constSound me, int predictionOrder, double effectiveAnalysisWidth,
+	double timeStep, double preEmphasisFrequency, autoSound& outputSound, autoLPC& outputLPC)
 {
 	try {
-		const double physicalAnalysisWidth = getPhysicalAnalysisWidth2 (effectiveAnalysisWidth, kSound_windowShape::GAUSSIAN_2);
-		checkLPCAnalysisParameters_e (inputSound -> dx, inputSound -> nx, physicalAnalysisWidth, predictionOrder);
-		autoSound sound = Data_copy (inputSound);
+		kSound_windowShape windowShape = kSound_windowShape::GAUSSIAN_2;
+		const double physicalAnalysisWidth = getPhysicalAnalysisWidth (effectiveAnalysisWidth, windowShape);
+		
+		LPCRequires (my dx, my nx, physicalAnalysisWidth, predictionOrder);
+		
+		autoSound sound = Data_copy (me);
 		if (preEmphasisFrequency > 0.0)   // TODO: check
 			Sound_preEmphasize_inplace (sound.get(), preEmphasisFrequency);
-		outputSound = sound.move();
-		integer numberOfFrames;
-		double t1;
-		Sampled_shortTermAnalysis (outputSound.get(), physicalAnalysisWidth, dt, & numberOfFrames, & t1);
-		autoLPC lpc = LPC_createCompletelyInitialized (outputSound -> xmin, outputSound -> xmax, numberOfFrames, dt, t1, predictionOrder, outputSound -> dx);
+		const bool subtractChannelMean =false, allocate = false;
+		autoSoundFrames sf = SoundFrames_create (sound.get(), timeStep, effectiveAnalysisWidth,
+			windowShape, subtractChannelMean, -1, allocate);
+		autoLPC lpc = LPC_createCompletelyInitialized (my xmin, my xmax, 
+			sf->numberOfFrames, sf->timeStep, sf->firstTime, predictionOrder, my dx);
 		outputLPC = lpc.move();
+		outputSound = sound.move();
 	} catch (MelderError) {
-		Melder_throw (inputSound, U": Sound and/or LPC not created from specification.");
+		Melder_throw (me, U": Sound and/or LPC not created from specification.");
 	}
 }
 

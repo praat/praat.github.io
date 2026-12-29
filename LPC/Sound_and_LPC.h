@@ -220,7 +220,7 @@ void LPC_Sound_filterInverseWithFilterAtTime_inplace (constLPC me, mutableSound 
 /*
 	For all LPC analysis
 */
-void checkLPCAnalysisParameters_e (double sound_dx, integer sound_nx, double physicalAnalysisWidth, integer predictionOrder);
+void LPCRequires (double sound_dx, integer sound_nx, double physicalAnalysisWidth, integer predictionOrder);
 
 inline void Sound_and_LPC_require_equalDomainsAndSamplingPeriods (constSound me, constLPC thee) {
 	Melder_require (my xmin == thy xmin && thy xmax == my xmax,

@@ -6616,8 +6616,8 @@ NORMAL (U"G. Marsaglia & W.W. Tsang (2000): \"A simple method for generating gam
 	" %%ACM Transactions on Mathematical Software% #26: 363\\--372.")
 MAN_END
 
-MAN_BEGIN (U"Matou\\s<ek (1991)", U"djmw", 20250119)
-NORMAL (U"J. Matou\\s<ek (1991): \"Randomized optimal algorithm for slope selection.\""
+MAN_BEGIN (U"Matoušek (1991)", U"djmw", 20250119)
+NORMAL (U"J. Matoušek (1991): \"Randomized optimal algorithm for slope selection.\""
 " %%Information Processing Letters #39: 183\\--187.")
 MAN_END
 

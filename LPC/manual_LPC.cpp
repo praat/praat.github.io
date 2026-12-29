@@ -97,7 +97,7 @@ NORMAL (U"A CPP object represents Cepstral Peak Prominence as a function of time
 NORMAL (U"CPP shows periodicity in the Spectrum. Periodicity in the Spectrum is caused by periodicity in the sound if the sound is composed of %%multiple% harmonics. A single sine with frequency f0 does not show periodicity in the spectrum, just a single peak. Only if there are harmonics of f0, periodicity in the spectrum will turn up.")
 MAN_END
 
-MAN_BEGIN (U"CPP compatibility settings...", U"djmw", 20261207)
+MAN_BEGIN (U"CPP compatibility settings...", U"djmw", 20261228)
 INTRO (U"A hidden command in the ##Settings# menu to set how CPP values will be computed.")
 INTRO (U"Several things have been changed in the way CPP values are calculated in Praat. The current calculation is the most precise up till now and many things in the calculation have been improved in precision as well as in faster calculation of CPP values. Unfortunately we also changed the fit methods without properly documenting it.")
 NORMAL (U"Because many reference values in the literature for the AVQI measure, which uses the CPPS value, were determined using Praat version 6.0.48, we offer a compatibility mode with this version. However, we repeat that the current version offers more precise and faster calculations. ")
@@ -111,13 +111,13 @@ NORMAL (U"For a mono sound with default settings, ##Sound: To PowerCepstrogram# 
 TERM (U"##Gaussian window")
 DEFINITION (U"The new window is normalised by %size² where the old one used (%size+1)², so it drops slightly more at the edges. This is the only change that affects quefrencies above 0, by about 0.01 to 0.03 dB around the peak.")
 TERM (U"##Factor 2")
-DEFINITION (U"in the one-sided power (Jan 2026). This adds a constant ln 2 to the log spectrum, which shows up everywhere except in the q = 0 bin.")
+DEFINITION (U"in the one-sided power spectrum (Jan 2026). This adds a constant ln 2 to the log spectrum, which shows up everywhere except in the q = 0 bin.")
 TERM (U"##Stereo input")
 DEFINITION (U"version 6.0.48 used channel 1 only. The current version averages the power spectra of all channels.")
 TERM (U"##Short sounds")
 DEFINITION (U"version 6.0.48 shortened the window to fit the sound. The current version now throws an error when the sound is shorter than 6/pitchFloor.")
 TERM (U"##Silent frames")
-DEFINITION (U"Between 6.4.67 and 26 Nov 2026, frames of digital silence could give minus infinity at Nyquist. This was fixed in 7.0.04.")
+DEFINITION (U"Between 6.4.67 and 26 Nov 2026, frames of digital silence could give minus infinity at Nyquist. This was fixed in version 7.0.04.")
 ENTRY (U"##PowerCepstrum calculations")
 NORMAL (U"All versions compute CPP as the highest point of the cepstrum in dB minus the trend line at that quefrency, and the dB conversion is identical. The differences come from the following changes:")
 TERM (U"##Robust fit")
@@ -364,8 +364,9 @@ MAN_END
 #define PowerCepstrum_manual_fitMethod \
 	U"defines how the line that models the cepstrum background is calculated. The default method, " \
 	"\"Robust slow\", corresponds to @@theil regression|Theil's robust line fit@. The \"Robust\" method corresponds to the incomplete theil regression and is computationally faster but somewhat less precise. To be compatible with the past, a standard least squares " \
-	"line fit can also be chosen but it is much less precise than the other two because a least squares fit is much more influenced by the peak cepstral values than the other two."
-
+	"line fit can also be chosen but it is much less precise than the other two because a least squares fit is much more influenced by the peak cepstral values than the other two."\
+	" Another method is \"Robust (Siegel)\" which uses @@Siegel's repeated medians@. "
+	
 #define PowerCepstrum_manual_quefrencyAveragingWindow \
 	U"determines the width of the averaging window in the quefrency domain. " \
 	"By chosing a value of zero, you can prevent any smoothing in the quefrency dimension."
@@ -1164,10 +1165,22 @@ INTRO (U"One of the @@types of objects@ in Praat. A VocalTractTier objects conta
 	"points, where a @@VocalTract@ represents the area function of the vocal tract expressed as m^^2^, running from the glottis to the lips.")
 MAN_END
 
+MAN_BEGIN (U"Siegel's repeated medians", U"djmw", 20261229)
+NORMAL (U"a robust linear regression method, first proposed by @@Siegel (1982)@. "
+	" First for each point (%x__%i_, %y__%i_) the median %m__%i_ of all the slopes"
+	" of the %n-1 lines through that point are determined. The slope estimator is"
+	" the median of these %n medians. "
+	" It has a breakdown point of 50\\% . This is the best that can be expected, because"
+	" for larger amounts of contamination, it becomes impossible to distinguish between"
+	" the good and the bad parts of the data.")
+MAN_END
+
 MAN_BEGIN (U"theil regression", U"djmw", 20190909)
-NORMAL (U"a robust linear regression method, first proposed by @@Theil (1950)@. The slope of the regression line is estimated as "
-	"the median of all pairwise slopes between each pair of points in the data set. Because this number of pairs increases quadratically "
-	"with the number of data points, we have implemented a somewhat less computationally intensive procedure, the %%incomplete% "
+NORMAL (U"a robust linear regression method, first proposed by @@Theil (1950)@. "
+	" The slope of the regression line is estimated as "
+	"the median of all pairwise slopes between each pair of points in the data set. "
+	"Because this number of pairs increases quadratically "
+	"with the number of data points, we have also implemented a somewhat less computationally intensive procedure, the %%incomplete% "
 	"theil regression. In the incomplete method we first split the data set of %N data points (%x__%i_, %y__%i_), %i = 1..%N, "
 	"in two equal sets of size %N/2 and then calculate %N/2 slopes as ")
 EQUATION (U"%m__%i_ = (%y__%N/2+%i_ - %y__%i_) / (%x__%N/2+%i_ - %x__%i_), for %i = 1..%N/2.")
@@ -1175,6 +1188,10 @@ NORMAL (U"The regression slope %m is calculated as the median of these %N/2 valu
 NORMAL (U"Given the slope %m, the offset %b is calculated as the median of the %N values %b__%i_= %y__%i_ - %m\\.c%x__%i_.")
 NORMAL (U"The theil regression has a breakdown point of 29.3\\% , which means that it can tolerate arbitrary corruption of up to "
 	"29.3\\%  of the input data-points without degradation of its accuracy")
+NORMAL (U"As of Praat version 6.4.39, the theil regression has become much faster due to "
+	"the implementation of the %O(%n log %n) slope search algorithm of @@Matoušek (1991)@. "
+	" This algorithm has only %O(%n log %n) time complexity instead of the previous %O(%n^^2^) "
+	"algorithm which makes the incomplete theil regression superfluous. ")
 MAN_END
 
 MAN_BEGIN (U"Ammar et al. (2001)", U"djmw", 20200416)
@@ -1236,6 +1253,10 @@ NORMAL (U"J. Rothweiler (1999): \"On polynomial reduction in the computation of 
 	"%%IEEE Trans. on ASSP% #7, 592\\--594.")
 MAN_END
 
+MAN_BEGIN (U"Siegel (1982)", U"djmw", 20121228)
+NORMAL (U"A.F. Siegel (1982): \"Robust regression using repeated medians.\" %%Biometrika% "
+		"#69: 242\\--244.")
+MAN_END
 MAN_BEGIN (U"Theil (1950)", U"djmw", 20121118)
 NORMAL (U"H. Theil (1950): \"A rank-invariant method of linear and polynomial regression analysis\", "
 	"%%Proceedings of Koninklijke Nederlandse Akademie van Wetenschappen% ##A.53#: 1397\\--1412.")

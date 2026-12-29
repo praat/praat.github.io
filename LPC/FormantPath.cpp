@@ -321,7 +321,7 @@ autoFormantPath Sound_to_FormantPath_any (Sound me, kLPC_Analysis lpcType, doubl
 		const integer nxLowest = Melder_iroundDown (my dx * my nx / dxLowest);
 		const integer predictionOrder = Melder_iround (2.0 * maximumNumberOfFormants);
 		
-		checkLPCAnalysisParameters_e (dxLowest, nxLowest, physicalAnalysisWidth, predictionOrder);
+		LPCRequires (dxLowest, nxLowest, physicalAnalysisWidth, predictionOrder);
 		
 		/*
 			Get the data for the LPC from the resampled sound with 'middleCeiling' as maximum frequency

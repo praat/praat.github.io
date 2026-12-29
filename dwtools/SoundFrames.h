@@ -45,37 +45,43 @@ inline double getPhysicalAnalysisWidth (double effectiveAnalysisWidth, kSound_wi
 }
 
 /*
-	This class hopefully covers all Sound_to_<some Sampled> cases.
+	This class hopefully covers all Sound_to_<someSampled> cases.
 	A general analysis goes like this:
 	1. We preprocess the Sound (e.g. downsampling, pre-emphasis, remove
 		DC components etc.) Most of the time this results in a new
 		preprocessed Sound 'sound'.
-	2. We have to determine the parameters of the new output Sampled nx, dx and x1
-		from the Sound  'sound' and the input analysis specification parameters.
-	3. Create the output Sampled and fully initialise it (because
-		we don't want to allocate memory during multi-threading).
-	4. In Sound_into<some Sampled> (constSound me, mutableSampled thee, ...)
+	2. We have to determine the parameters of the new <outputSampled> nx, dx and x1
+		from the Sound 'sound' and the input analysis specification parameters.
+	3. Create the <outputSampled> and fully initialise it (because
+		we don't want to allocate memory during the multi-threaded analysis).
+	4. In Sound_into_<someSampled> (constSound me, mutableSampled thee, ...)
 		the multi-threaded analysis is run.
 		
-	A SoundFrames object can exist in two varieties. The first has only data available
-	that can help in creating the output Sampled. An object like this can be created as
-	autoSoundFrames sf = SoundFrames_create_phase1 (sound, timeStep, effectiveAnalysisWidth,
-		windowShape, subtractChannelMean, interpolationFactor)
-	All analysis need to specify timeStep, effectiveAnalysisWidth and windowShape
+	A SoundFrames object can exist in two varieties/phases. 
+	In the first phase no memory is allocated but only the parameters that are necessary
+	to create and fully initialise the <outputSampled> are computed. This initialisation
+	should only be used outside the multi-thread loop. 
+	A partially initialised SoundFrames object like this can be created as:
+		autoSoundFrames sf = SoundFrames_create (sound, timeStep, effectiveAnalysisWidth,
+			windowShape, subtractChannelMean, interpolationFactor, false);
+	All analysis need at least specify timeStep, effectiveAnalysisWidth and windowShape
 	in one way or another.
 	
-	The second variety is used in the actual multi-threaded analysis steps after the 
-	Sampled 'output' has already been created.
+	The second variety can be used in the actual multi-threaded analysis loop (when the 
+	Sampled 'output' has already been created).
 	In each thread a new SoundFrames object needs to be created that takes care of 
-	accessing the right sound analysis frames.
-	SoundFrames df = SoundFramesSoundFrames_create (sound, output, effectiveAnalysisWidth,
-		windowShape, subtractChannelMean, interpolationFactor)
-	In this case the timing parameters nx, dx and x1 can now be read of from 
-	the Sampled 'output' and all memory can be allocated.
-	Inside a thread sf->getSoundFrame (iframe) provides a new analysis frame.
+	accessing the right sound analysis frame(s).
+		SoundFrames df = SoundFramesSoundFrames_create (sound, output, effectiveAnalysisWidth,
+			windowShape, subtractChannelMean, interpolationFactor, true);
+	The difference with the previous call is that the timing parameters nx, dx and x1
+	don't need to be calculated again but cab ne read off from the Sampled 'output' and 
+	now all the necessary memory will be be allocated.
+	Inside each thread sf->getSoundFrame (iframe) provides the new analysis frame.
+	
 	Basically the user only needs to write a single function that converts a 
-	sound analysisframe into some type of Sampled frame.
-
+	sound frame into some type of Sampled frame.
+	
+	Some examples can be found in Sound_and_LPC.cpp and Sound_to_PowerCepstrogram.
 */
 
 Thing_define (SoundFrames, Thing) {
@@ -85,7 +91,7 @@ Thing_define (SoundFrames, Thing) {
 	double firstTime;						// centre of the first output frame
 	integer numberOfFrames;					// for range checking: number of output frames
 	double physicalAnalysisWidth;           // depends on the effectiveAnalysiswidth and the window shape
-	integer soundFrameSize;                 // depends on the physicalAnalysisWidth and the samplingFrequency of the Sound
+	integer soundFrameSize;                 // depends on physicalAnalysisWidth and samplingFrequency of the Sound
 	autoSound frameAsSound;                 // the (possibly multichannel) frame
 	autoVEC windowFunction;                 // the actual window used of size soundFrameSize
 	autoVEC soundFrame;                     // convenience: average of the channels
@@ -111,7 +117,7 @@ Thing_define (SoundFrames, Thing) {
 
 private:
 	/*
-		Initialisation can be done in two parts
+		Initialisation can be done in two phases
 		1. Calculate the needed memory
 		2. Allocate the memory.
 	*/
