@@ -236,7 +236,7 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 				Melder_throw (U"The script command “fappendinfo” is not available inside pictures.");
 			structMelderFile file { };
 			Melder_relativePathToFile (command + 12, & file);
-			Melder_checkTrust (interpreter, U"append the contents of the Info window to the text file\n", file);
+			Melder_checkTrust (interpreter, U"append the contents of the Info window to the text file\n", & file);
 			MelderFile_appendText_e (& file, Melder_getInfo ());
 		} else if (str32nequ (command, U"unix ", 5)) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
