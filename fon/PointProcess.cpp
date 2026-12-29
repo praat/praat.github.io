@@ -377,6 +377,8 @@ void PointProcess_voice (PointProcess me, double period, double maxT) {
 }
 
 MelderIntegerRange PointProcess_getWindowPoints (PointProcess me, double tmin, double tmax) {
+	if (my nt == 0)
+		return { 1, 0 };
 	return { PointProcess_getHighIndex (me, tmin), PointProcess_getLowIndex (me, tmax) };
 }
 
