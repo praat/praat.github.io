@@ -46,7 +46,7 @@ static void menu_cb_writeOneToHtmlFile (Manual me, EDITOR_ARGS) {
 		}
 		MelderString_append (& buffer, U".html");
 		Melder_sprint (defaultName,300, buffer.string);
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the manual page as the HTML file")
 		ManPages_writeOneToHtmlFile (my manPages(), nullptr, my visiblePageNumber, file);
 	EDITOR_END
 }
@@ -57,6 +57,7 @@ static void menu_cb_writeAllToHtmlFolder (Manual me, EDITOR_ARGS) {
 	EDITOR_OK
 		SET_STRING (folder, MelderFolder_peekPath (& my rootDirectory))
 	EDITOR_DO
+		Melder_checkTrust (optionalInterpreter, U"save all manual pages as HTML files to the folder\n", folder);
 		ManPages_writeAllToHtmlDir (my manPages(), nullptr, folder);
 	EDITOR_END
 }

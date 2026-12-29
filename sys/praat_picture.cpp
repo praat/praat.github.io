@@ -486,21 +486,25 @@ FORM_READ (GRAPHICS_Picture_readFromPraatPictureFile, U"Read picture from praat 
 }
 
 FORM_SAVE (GRAPHICS_Picture_writeToEpsFile, U"Save picture as Encapsulated PostScript file", nullptr, U"praat.eps") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the EPS file\n", file);
 	Picture_writeToEpsFile (praat_picture.get(), file, true, false);
 	END_NO_NEW_DATA
 }
 
 FORM_SAVE (GRAPHICS_Picture_writeToFontlessEpsFile_xipa, U"Save as fontless EPS file", nullptr, U"praat.eps") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the fontless EPS file\n", file);
 	Picture_writeToEpsFile (praat_picture.get(), file, false, false);
 	END_NO_NEW_DATA
 }
 
 FORM_SAVE (GRAPHICS_Picture_writeToFontlessEpsFile_silipa, U"Save as fontless EPS file", nullptr, U"praat.eps") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the fontless EPS file\n", file);
 	Picture_writeToEpsFile (praat_picture.get(), file, false, true);
 	END_NO_NEW_DATA
 }
 
 FORM_SAVE (GRAPHICS_Picture_writeToPdfFile, U"Save as PDF file", nullptr, U"praat.pdf") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the PDF file\n", file);
 	if (theCurrentPraatPicture == & theForegroundPraatPicture) {
 		Picture_writeToPdfFile (praat_picture.get(), file);
 	} else {
@@ -516,6 +520,7 @@ FORM_SAVE (GRAPHICS_Picture_writeToPdfFile, U"Save as PDF file", nullptr, U"praa
 }
 
 FORM_SAVE (GRAPHICS_Picture_writeToPngFile_300, U"Save as PNG file", nullptr, U"praat.png") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the PNG file\n", file);
 	if (theCurrentPraatPicture == & theForegroundPraatPicture) {
 		Picture_writeToPngFile_300 (praat_picture.get(), file);
 	} else {
@@ -530,6 +535,7 @@ FORM_SAVE (GRAPHICS_Picture_writeToPngFile_300, U"Save as PNG file", nullptr, U"
 }
 
 FORM_SAVE (GRAPHICS_Picture_writeToPngFile_600, U"Save as PNG file", nullptr, U"praat.png") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the PNG file\n", file);
 	if (theCurrentPraatPicture == & theForegroundPraatPicture) {
 		Picture_writeToPngFile_600 (praat_picture.get(), file);
 	} else {
@@ -545,6 +551,7 @@ FORM_SAVE (GRAPHICS_Picture_writeToPngFile_600, U"Save as PNG file", nullptr, U"
 
 
 FORM_SAVE (GRAPHICS_Picture_writeToPraatPictureFile, U"Save as Praat picture file", nullptr, U"praat.prapic") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the Praat picture file\n", file);
 	Picture_writeToPraatPictureFile (praat_picture.get(), file);
 	END_NO_NEW_DATA
 }
@@ -621,6 +628,7 @@ DIRECT (GRAPHICS_Print) {
 
 #ifdef _WIN32
 FORM_SAVE (GRAPHICS_Picture_writeToWindowsMetafile, U"Save as Windows metafile", nullptr, U"praat.emf") {
+	Melder_checkTrust (_interpreter_, U"save the picture to the Windows metafile\n", file);
 	Picture_writeToWindowsMetafile (praat_picture.get(), file);
 	END_NO_NEW_DATA
 }

@@ -3094,7 +3094,8 @@ void Interpreter_resume (Interpreter me) {
 								} else {
 									typeOfAssignment = 4;   // save to file
 								}
-							} else Melder_throw (U"Missing “=”, “+=”, “<”, or “>” after string variable ", variableName, U".");
+							} else
+								Melder_throw (U"Missing “=”, “+=”, “<”, or “>” after string variable ", variableName, U".");
 							*endOfVariable = U'\0';
 							p ++;
 							Melder_skipHorizontalSpace (& p);   // go to first token after assignment or I/O symbol
@@ -3116,12 +3117,14 @@ void Interpreter_resume (Interpreter me) {
 									InterpreterVariable var = Interpreter_hasVariable (me, variableName);
 									if (! var)
 										Melder_throw (U"Variable ", variableName, U" undefined.");
+									Melder_checkTrust (me, U"append some text to the file\n", & file);
 									MelderFile_appendText_e (& file, var -> stringValue.get());
 								} else {
 									if (theCurrentPraatObjects != & theForegroundPraatObjects) Melder_throw (U"Commands that write to a file are not available inside pictures.");
 									InterpreterVariable var = Interpreter_hasVariable (me, variableName);
 									if (! var)
 										Melder_throw (U"Variable ", variableName, U" undefined.");
+									Melder_checkTrust (me, U"save some text to the file\n", & file);
 									MelderFile_writeText_e (& file, var -> stringValue.get(), Melder_getOutputEncoding ());
 								}
 							} else if (isCommand (p)) {
