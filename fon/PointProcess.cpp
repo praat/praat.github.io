@@ -187,6 +187,8 @@ void PointProcess_addPoint (PointProcess me, double t) {
 	try {
 		Melder_require (isdefined (t),
 			U"Cannot add a point at an undefined time.");
+		if (my nt > 0 && t == my t [my nt])
+			return;
 		const integer newNumberOfPoints = my nt + 1;
 		my t. resize (newNumberOfPoints);
 		if (my nt == 0 || t >= my t [my nt]) {   // special case that often occurs in practice
