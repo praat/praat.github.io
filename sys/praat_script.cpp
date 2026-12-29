@@ -241,8 +241,8 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 		} else if (str32nequ (command, U"unix ", 5)) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “unix” is not available inside manuals.");
+			Melder_checkTrust (interpreter, U"run the system command:\n“", command + 5, U"”");
 			try {
-				Melder_checkTrust (interpreter, U"run the system command:\n“", command + 5, U"”");
 				Melder_runSystem (command + 5);
 			} catch (MelderError) {
 				Melder_throw (U"Unix command “", command + 5, U"” returned error status;\n"
@@ -251,8 +251,8 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 		} else if (str32nequ (command, U"unix_nocheck ", 13)) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “unix_nocheck” is not available inside manuals.");
+			Melder_checkTrust (interpreter, U"run the unchecked system command:\n“", command + 13, U"”");
 			try {
-				Melder_checkTrust (interpreter, U"run the unchecked system command:\n“", command + 13, U"”");
 				Melder_runSystem (command + 13);
 			} catch (MelderError) {
 				Melder_clearError ();
@@ -260,8 +260,8 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 		} else if (str32nequ (command, U"system ", 7)) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “system” is not available inside manuals.");
+			Melder_checkTrust (interpreter, U"run the system command:\n“", command + 7, U"”");
 			try {
-				Melder_checkTrust (interpreter, U"run the system command:\n“", command + 7, U"”");
 				Melder_runSystem (command + 7);
 			} catch (MelderError) {
 				Melder_throw (U"System command “", command + 7, U"” returned error status;\n"
@@ -270,8 +270,8 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 		} else if (str32nequ (command, U"system_nocheck ", 15)) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “system_nocheck” is not available inside manuals.");
+			Melder_checkTrust (interpreter, U"run the unchecked system command:\n“", command + 15, U"”");
 			try {
-				Melder_checkTrust (interpreter, U"run the unchecked system command:\n“", command + 15, U"”");
 				Melder_runSystem (command + 15);
 			} catch (MelderError) {
 				Melder_clearError ();
@@ -284,7 +284,7 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 			return praat_executeCommand (interpreter, command + 11);
 		} else if (str32nequ (command, U"nocheck ", 8)) {
 			try {
-				return praat_executeCommand (interpreter, command + 8);
+				return praat_executeCommand (interpreter, command + 8);   // BUG: trust checks will be ignored?
 			} catch (MelderError) {
 				Melder_clearError ();
 				return false;
