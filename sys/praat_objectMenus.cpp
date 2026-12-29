@@ -633,6 +633,7 @@ OK
 DO
 	LOOP {
 		iam_LOOP (ManPages);
+		Melder_checkTrust (interpreter, U"save all manual pages as HTML files to the folder\n", folder);
 		ManPages_writeAllToHtmlDir (me, nullptr, folder);
 	}
 	END_NO_NEW_DATA
