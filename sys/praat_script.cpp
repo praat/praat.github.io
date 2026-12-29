@@ -236,11 +236,13 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 				Melder_throw (U"The script command “fappendinfo” is not available inside pictures.");
 			structMelderFile file { };
 			Melder_relativePathToFile (command + 12, & file);
+			Melder_checkTrust (interpreter, U"append the contents of the Info window to the text file\n", file);
 			MelderFile_appendText_e (& file, Melder_getInfo ());
 		} else if (str32nequ (command, U"unix ", 5)) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “unix” is not available inside manuals.");
 			try {
+				Melder_checkTrust (interpreter, U"run the system command:\n“", command + 5, U"”");
 				Melder_runSystem (command + 5);
 			} catch (MelderError) {
 				Melder_throw (U"Unix command “", command + 5, U"” returned error status;\n"
@@ -250,6 +252,7 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “unix_nocheck” is not available inside manuals.");
 			try {
+				Melder_checkTrust (interpreter, U"run the unchecked system command:\n“", command + 13, U"”");
 				Melder_runSystem (command + 13);
 			} catch (MelderError) {
 				Melder_clearError ();
@@ -258,6 +261,7 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “system” is not available inside manuals.");
 			try {
+				Melder_checkTrust (interpreter, U"run the system command:\n“", command + 7, U"”");
 				Melder_runSystem (command + 7);
 			} catch (MelderError) {
 				Melder_throw (U"System command “", command + 7, U"” returned error status;\n"
@@ -267,6 +271,7 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
 				U"The script command “system_nocheck” is not available inside manuals.");
 			try {
+				Melder_checkTrust (interpreter, U"run the unchecked system command:\n“", command + 15, U"”");
 				Melder_runSystem (command + 15);
 			} catch (MelderError) {
 				Melder_clearError ();
@@ -333,6 +338,7 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 			if (*p == U'\0')
 				Melder_throw (U"Missing file name after “filedelete”.");
 			Melder_relativePathToFile (p, & file);
+			Melder_checkTrust (interpreter, U"delete the file\n", & file);
 			MelderFile_delete (& file);
 		} else if (str32nequ (command, U"fileappend ", 11)) {
 			Melder_require (praat_commandsWithExternalSideEffectsAreAllowed (),
@@ -361,6 +367,7 @@ bool praat_executeCommand (Interpreter interpreter, char32 *command) {
 			if (*p == U' ' || *p == U'\t') {
 				structMelderFile file { };
 				Melder_relativePathToFile (path, & file);
+				Melder_checkTrust (interpreter, U"append some text to the file\n", & file);
 				MelderFile_appendText_e (& file, p + 1);
 			}
 		} else {

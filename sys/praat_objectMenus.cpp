@@ -400,6 +400,7 @@ DO
 }
 
 FORM_SAVE (GRAPHICS_saveDemoWindowAsPdfFile, U"Save Demo window as PDF file", nullptr, U"praatDemoWindow.pdf") {
+	Melder_checkTrust (_interpreter_, U"save the contents of the Demo window to the PDF file\n", file);
 	Demo_saveToPdfFile (file);
 	END_NO_NEW_DATA
 }
@@ -581,10 +582,12 @@ FORM_SAVE (SAVE_Data_writeToTextFile, U"Save Object(s) as one text file", nullpt
 	if (theCurrentPraatObjects -> totalSelection == 1) {
 		LOOP {
 			iam_LOOP (Daata);
+			Melder_checkTrust (_interpreter_, U"save the selected object to the text file\n", file);
 			Data_writeToTextFile (me, file);
 		}
 	} else {
 		autoCollection set = praat_getSelectedObjects ();
+		Melder_checkTrust (_interpreter_, U"save the selected objects to the one text file\n", file);
 		Data_writeToTextFile (set.get(), file);
 	}
 	END_NO_NEW_DATA
@@ -594,10 +597,12 @@ FORM_SAVE (SAVE_Data_writeToShortTextFile, U"Save Object(s) as one short text fi
 	if (theCurrentPraatObjects -> totalSelection == 1) {
 		LOOP {
 			iam_LOOP (Daata);
+			Melder_checkTrust (_interpreter_, U"save the selected object to the short text file\n", file);
 			Data_writeToShortTextFile (me, file);
 		}
 	} else {
 		autoCollection set = praat_getSelectedObjects ();
+		Melder_checkTrust (_interpreter_, U"save the selected objects to the one short text file\n", file);
 		Data_writeToShortTextFile (set.get(), file);
 	}
 	END_NO_NEW_DATA
@@ -607,10 +612,12 @@ FORM_SAVE (SAVE_Data_writeToBinaryFile, U"Save Object(s) as one binary file", nu
 	if (theCurrentPraatObjects -> totalSelection == 1) {
 		LOOP {
 			iam_LOOP (Daata);
+			Melder_checkTrust (_interpreter_, U"save the selected object to the binary file\n", file);
 			Data_writeToBinaryFile (me, file);
 		}
 	} else {
 		autoCollection set = praat_getSelectedObjects ();
+		Melder_checkTrust (_interpreter_, U"save the selected objects to the one binary file\n", file);
 		Data_writeToBinaryFile (set.get(), file);
 	}
 	END_NO_NEW_DATA
@@ -626,6 +633,7 @@ OK
 DO
 	LOOP {
 		iam_LOOP (ManPages);
+		Melder_checkTrust (interpreter, U"save all manual pages as HTML files to the folder\n", folder);
 		ManPages_writeAllToHtmlDir (me, nullptr, folder);
 	}
 	END_NO_NEW_DATA

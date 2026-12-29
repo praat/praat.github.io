@@ -789,6 +789,7 @@ static void menu_cb_deleteLogFile1 (SoundAnalysisArea me, EDITOR_ARGS) {
 	VOID_EDITOR
 		structMelderFile file { };
 		Melder_pathToFile (my instancePref_log1_fileName(), & file);
+		Melder_checkTrust (optionalInterpreter, U"delete the log file\n", & file);
 		MelderFile_delete (& file);
 	VOID_EDITOR_END
 }
@@ -797,11 +798,12 @@ static void menu_cb_deleteLogFile2 (SoundAnalysisArea me, EDITOR_ARGS) {
 	VOID_EDITOR
 		structMelderFile file { };
 		Melder_pathToFile (my instancePref_log2_fileName(), & file);
+		Melder_checkTrust (optionalInterpreter, U"delete the log file\n", & file);
 		MelderFile_delete (& file);
 	VOID_EDITOR_END
 }
 
-static void do_log (SoundAnalysisArea me, int which) {
+static void do_log (SoundAnalysisArea me, int which, Interpreter optionalInterpreter) {
 	PrefsString format;
 	double tmin, tmax;
 	const int part = makeQueriable (me, true, & tmin, & tmax);
@@ -909,18 +911,19 @@ static void do_log (SoundAnalysisArea me, int which) {
 		structMelderFile file { };
 		str32cat (format, U"\n");
 		Melder_relativePathToFile (which == 1 ? my instancePref_log1_fileName() : my instancePref_log2_fileName(), & file);
+		Melder_checkTrust (optionalInterpreter, U"append a line of text to the log file\n", & file);
 		MelderFile_appendText_e (& file, format);
 	}
 }
 
 static void menu_cb_log1 (SoundAnalysisArea me, EDITOR_ARGS) {
 	VOID_EDITOR
-		do_log (me, 1);
+		do_log (me, 1, optionalInterpreter);
 	VOID_EDITOR_END
 }
 static void menu_cb_log2 (SoundAnalysisArea me, EDITOR_ARGS) {
 	VOID_EDITOR
-		do_log (me, 2);
+		do_log (me, 2, optionalInterpreter);
 	VOID_EDITOR_END
 }
 static void menu_cb_logScript3 (SoundAnalysisArea me, EDITOR_ARGS) {

@@ -924,7 +924,7 @@ bool structTextGridArea :: v_mouse (GuiDrawingArea_MouseEvent event, double x_wo
 static void menu_cb_SaveWholeTextGridAsTextFile (TextGridArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save whole TextGrid as text file", nullptr)
 		Melder_sprint (defaultName,300, my textGrid() -> name.get(), U".TextGrid");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the rwhole TextGrid as the text file")
 		Data_writeToTextFile (my textGrid(), file);
 	EDITOR_END
 }

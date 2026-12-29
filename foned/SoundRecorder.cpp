@@ -953,7 +953,7 @@ static void menu_cb_writeWav (SoundRecorder me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save as WAV file", nullptr)
 		autostring32 name = GuiText_getString (my soundName);
 		Melder_sprint (defaultName,300, name.get(), U".wav");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the recorded sound as the WAV file")
 		writeAudioFile (me, file, Melder_WAV);
 	EDITOR_END
 }
@@ -962,7 +962,7 @@ static void menu_cb_writeAifc (SoundRecorder me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save as AIFC file", nullptr)
 		autostring32 name = GuiText_getString (my soundName);
 		Melder_sprint (defaultName,300, name.get(), U".aifc");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the recorded sound as the AIFC file")
 		writeAudioFile (me, file, Melder_AIFC);
 	EDITOR_END
 }
@@ -971,7 +971,7 @@ static void menu_cb_writeNextSun (SoundRecorder me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save as NeXT/Sun file", nullptr)
 		autostring32 name = GuiText_getString (my soundName);
 		Melder_sprint (defaultName,300, name.get(), U".au");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the recorded sound as the NeXT/Sun file")
 		writeAudioFile (me, file, Melder_NEXT_SUN);
 	EDITOR_END
 }
@@ -980,7 +980,7 @@ static void menu_cb_writeNist (SoundRecorder me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save as NIST file", nullptr)
 		autostring32 name = GuiText_getString (my soundName);
 		Melder_sprint (defaultName,300, name.get(), U".nist");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the recorded sound as the NIST file")
 		writeAudioFile (me, file, Melder_NIST);
 	EDITOR_END
 }
