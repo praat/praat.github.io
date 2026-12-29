@@ -358,7 +358,7 @@ static void do_write (SoundArea me, MelderFile file, int format, int numberOfBit
 static void menu_cb_WriteWav (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as WAV file", nullptr)
 		Melder_sprint (defaultName,300, my soundOrLongSound() -> name.get(), U".wav");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the WAV file")
 		do_write (me, file, Melder_WAV, 16);
 	EDITOR_END
 }
@@ -366,7 +366,7 @@ static void menu_cb_SaveAs24BitWav (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as 24-bit WAV file", nullptr)
 		Melder_assert (! my longSound() && my sound());
 		Melder_sprint (defaultName,300, my sound() -> name.get(), U".wav");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the 24-bit WAV file")
 		do_write (me, file, Melder_WAV, 24);
 	EDITOR_END
 }
@@ -374,42 +374,42 @@ static void menu_cb_SaveAs32BitWav (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as 32-bit WAV file", nullptr)
 		Melder_assert (! my longSound() && my sound());
 		Melder_sprint (defaultName,300, my sound() -> name.get(), U".wav");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the 32-bit WAV file")
 		do_write (me, file, Melder_WAV, 32);
 	EDITOR_END
 }
 static void menu_cb_WriteAiff (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as AIFF file", nullptr)
 		Melder_sprint (defaultName,300, my soundOrLongSound() -> name.get(), U".aiff");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the AIFF file")
 		do_write (me, file, Melder_AIFF, 16);
 	EDITOR_END
 }
 static void menu_cb_WriteAifc (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as AIFC file", nullptr)
 		Melder_sprint (defaultName,300, my soundOrLongSound() -> name.get(), U".aifc");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the AIFC file")
 		do_write (me, file, Melder_AIFC, 16);
 	EDITOR_END
 }
 static void menu_cb_WriteNextSun (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as NeXT/Sun file", nullptr)
 		Melder_sprint (defaultName,300, my soundOrLongSound() -> name.get(), U".au");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the NeXT/Sun file")
 		do_write (me, file, Melder_NEXT_SUN, 16);
 	EDITOR_END
 }
 static void menu_cb_WriteNist (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as NIST file", nullptr)
 		Melder_sprint (defaultName,300, my soundOrLongSound() -> name.get(), U".nist");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the NIST file")
 		do_write (me, file, Melder_NIST, 16);
 	EDITOR_END
 }
 static void menu_cb_WriteFlac (SoundArea me, EDITOR_ARGS) {
 	EDITOR_FORM_SAVE (U"Save selected sound as FLAC file", nullptr)
 		Melder_sprint (defaultName,300, my soundOrLongSound() -> name.get(), U".flac");
-	EDITOR_DO_SAVE
+	EDITOR_DO_SAVE (U"save the selected part of the Sound as the FLAC file")
 		do_write (me, file, Melder_FLAC, 16);
 	EDITOR_END
 }
