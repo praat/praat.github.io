@@ -133,9 +133,16 @@ void structPowerCepstrumWorkspace :: subtractTrend () {
 			we use y(0.5*dx). This is no problem because the value at quefrency == 0 is not relevant.
 		*/
 		const double quefrency = ( j == 1 && approximateFirstBin ? 0.5 * powerCepstrum -> dx : (j - 1) * powerCepstrum -> dx );
-		const double db_background = getTrend (quefrency);
 		const double db_cepstrum = powerCepstrum -> v_getValueAtSample (j, 1, 1);
-		const double diff = Melder_clippedLeft (0.0, db_cepstrum - db_background);
+		const double aboveBackground = db_cepstrum - getTrend (quefrency);
+		/*
+			As of Praat 6.0.5 we only subtract the background and don't clip anymore.
+			After clipping there is the risk that the peak's height with parabolic interpolation is measured differently.
+			For example, if the amplitudes in the left and right bin near the peak bin were different and one or both
+			of them are below the trend line they were made equal and paranolic interpolation just picks the peak in
+			Not clipping makes the cpp values before and after trend removal much more similar.
+		*/
+		const double diff = (compatibleWith6048 ? Melder_clippedLeft (0.0, aboveBackground) : aboveBackground);
 		powerCepstrum -> z [1] [j] = exp (diff * NUMln10 / 10.0);
 	}
 	trendSubtracted = true;
