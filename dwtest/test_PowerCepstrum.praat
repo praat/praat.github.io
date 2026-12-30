@@ -127,7 +127,13 @@ procedure test_trendSubtraction
 	.trendType$# = { "Straight", "Exponential decay" }
 	.fitMethod$# = { "Robust", "Robust slow" }
 	.interpolation$# = { "none", "parabolic", "cubic" }
-	.epsilon# = {1e-10, 1e-2, 1e-2}
+	;
+	; for parabolic interpolation there may be a few percent difference between the cpp value
+	; before and after trend subtraction. 
+	; Before: the neighbours are 44.8 and 25.5 dB, so the parabola is asymmetric and its top lies 0.459 dB above the peak bin.
+	; After: both neighbours are 0 dB, so the top is exactly the peak bin. You get the same CPP as with interpolation “none”.
+	;
+	.epsilon# = {1e-10, 2e-2, 2e-2}
 	for .interpolation to size (.interpolation$#)
 		.interpolation$ = .interpolation$# [.interpolation]
 		.eps = .epsilon# [.interpolation]

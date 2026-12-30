@@ -37,19 +37,61 @@ inline integer getSoundFrameSize (double physicalAnalysisWidth, double samplingP
 
 inline double getPhysicalAnalysisWidth (double effectiveAnalysisWidth, kSound_windowShape windowShape) {
 	const double physicalAnalysisWidth = (
-		windowShape == kSound_windowShape::RECTANGULAR ||
+		windowShape == kSound_windowShape::RECTANGULAR ||windowShape == kSound_windowShape::PARABOLIC ||
 		windowShape == kSound_windowShape::TRIANGULAR || windowShape == kSound_windowShape::HAMMING ||
 		windowShape == kSound_windowShape::HANNING ? effectiveAnalysisWidth : 2.0 * effectiveAnalysisWidth
 	);
 	return physicalAnalysisWidth;
 }
 
+/*
+	This class hopefully covers all Sound_to_<someSampled> cases.
+	A general analysis goes like this:
+	1. We preprocess the Sound (e.g. downsampling, pre-emphasis, remove
+		DC components etc.) Most of the time this results in a new
+		preprocessed Sound 'sound'.
+	2. We have to determine the parameters of the new <outputSampled> nx, dx and x1
+		from the Sound 'sound' and the input analysis specification parameters.
+	3. Create the <outputSampled> and fully initialise it (because
+		we don't want to allocate memory during the multi-threaded analysis).
+	4. In Sound_into_<someSampled> (constSound me, mutableSampled thee, ...)
+		the multi-threaded analysis is run.
+		
+	A SoundFrames object can exist in two varieties/phases. 
+	In the first phase no memory is allocated but only the parameters that are necessary
+	to create and fully initialise the <outputSampled> are computed. This initialisation
+	should only be used outside the multi-thread loop. 
+	A partially initialised SoundFrames object like this can be created as:
+		autoSoundFrames sf = SoundFrames_create (sound, timeStep, effectiveAnalysisWidth,
+			windowShape, subtractChannelMean, interpolationFactor, false);
+	All analysis need at least specify timeStep, effectiveAnalysisWidth and windowShape
+	in one way or another.
+	
+	The second variety can be used in the actual multi-threaded analysis loop (when the 
+	Sampled 'output' has already been created).
+	In each thread a new SoundFrames object needs to be created that takes care of 
+	accessing the right sound analysis frame(s).
+		SoundFrames df = SoundFramesSoundFrames_create (sound, output, effectiveAnalysisWidth,
+			windowShape, subtractChannelMean, interpolationFactor, true);
+	The difference with the previous call is that the timing parameters nx, dx and x1
+	don't need to be calculated again but cab ne read off from the Sampled 'output' and 
+	now all the necessary memory will be be allocated.
+	Inside each thread sf->getSoundFrame (iframe) provides the new analysis frame.
+	
+	Basically the user only needs to write a single function that converts a 
+	sound frame into some type of Sampled frame.
+	
+	Some examples can be found in Sound_and_LPC.cpp and Sound_to_PowerCepstrogram.
+*/
+
 Thing_define (SoundFrames, Thing) {
 
 	constSound inputSound;
-	mutableSampled output;                  // needed for the x1, dx, nx
+	double timeStep;						// time between output frames
+	double firstTime;						// centre of the first output frame
+	integer numberOfFrames;					// for range checking: number of output frames
 	double physicalAnalysisWidth;           // depends on the effectiveAnalysiswidth and the window shape
-	integer soundFrameSize;                 // depends on the physicalAnalysisWidth and the samplingFrequency of the Sound
+	integer soundFrameSize;                 // depends on physicalAnalysisWidth and samplingFrequency of the Sound
 	autoSound frameAsSound;                 // the (possibly multichannel) frame
 	autoVEC windowFunction;                 // the actual window used of size soundFrameSize
 	autoVEC soundFrame;                     // convenience: average of the channels
@@ -74,18 +116,35 @@ Thing_define (SoundFrames, Thing) {
 	autoVEC onesidedPowerSpectrum;          // size: numberOfFrequencies
 
 private:
+	/*
+		Initialisation can be done in two phases
+		1. Calculate the needed memory
+		2. Allocate the memory.
+	*/
+	void init_phase1 (constSound input, double timeStep,
+		double effectiveAnalysisWidth, kSound_windowShape windowShape);
+	void init_phase1 (constSound input, constSampled sampled,
+		double effectiveAnalysisWidth, kSound_windowShape windowShape);
+	void init_phase1_common (bool subtractChannelMean, integer interpolationFactor);
 
-	void initCommon (kSound_windowShape windowShape, bool subtractFrameMean, integer interpolationFactor);
+	void init_phase2 ();
 
 	void soundFrameToPower_channelAveraged ();
 
 public:
 	/*
-		In normal cases we need the sampling (x1, dx, nx) of the output Sampled:
-		like e.g. the FormantPath.
+		windowShape, physicalAnalysisWidth & timeStep, firstTime, numberOfFrames
+		and all sizes of data that has to be allocated.
 	*/
-	void init_fixedSampling (constSound input, mutableSampled output, double effectiveAnalysisWidth,
-		kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
+
+	void init (constSound input, double timeStep, double effectiveAnalysisWidth,
+ 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor, bool allocate);
+	void init (constSound input, constSampled, double effectiveAnalysisWidth,
+ 	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor, bool allocate);
+	/*
+		Copy the sampling (timeStep, firstTime, numberOfFrames) from the output Sampled:
+		Needed: e.g. FormantPath.
+	*/
 
 	Sound getSoundFrame (integer iframe);
 
@@ -95,7 +154,10 @@ public:
 };
 
 autoSoundFrames SoundFrames_create (constSound input, mutableSampled output, double effectiveAnalysisWidth,
-	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor);
+	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor, bool allocate);
+
+autoSoundFrames SoundFrames_create (constSound input, double timeStep, double effectiveAnalysisWidth,
+	kSound_windowShape windowShape, bool subtractChannelMean, integer interpolationFactor, bool allocate);
 
 autoVEC windowShape_VEC (kSound_windowShape windowShape, integer size);
 
