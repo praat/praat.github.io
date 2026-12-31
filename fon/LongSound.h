@@ -46,7 +46,7 @@ Thing_define (LongSound, SampledXY) {
 	struct _MP3_FILE *mp3f;
 	int compressedMode;
 	integer compressedSamplesLeft;
-	double *compressedFloats [2];
+	double *compressedFloats [8];   // FLAC allows up to 8 channels (FLAC__MAX_CHANNELS), MP3 up to 2
 	int16 *compressedShorts;
 
 	void v9_destroy () noexcept

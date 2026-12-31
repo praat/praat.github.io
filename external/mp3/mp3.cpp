@@ -58,6 +58,14 @@ extern "C" {
 #define MP3F_MAX_LOCATIONS 1024
 
 /*
+ * A frame can use up to 511 bytes of data that are stored in the frames before it
+ * (the "bit reservoir"), so after a seek we have to start decoding some frames early.
+ * At 128 kbps two or three frames are enough, but at the lowest bit rates the reservoir
+ * is spread over up to 85 frames (255 bytes in steps of 3 bytes, for 8 kbps stereo at 24 kHz).
+ */
+#define MP3F_PREROLL_FRAMES 90
+
+/*
  * MP3 encoders and decoders add a number of silent samples at the beginning.
  * I don't know of any reliable way to detect these delays in an MP3 file.
  * The numbers below are (hopefully reasonable) estimates based on LAME and
@@ -101,13 +109,13 @@ struct _MP3_FILE
 
 	MP3F_OFFSET next_read_position;
 	MP3F_OFFSET read_amount;
-	MP3F_OFFSET first_offset;
 	unsigned skip_amount;
 	int need_seek;
 	MP3F_OFFSET id3TagSize_bytes; /* David Weenink */
 };
 
 static enum mad_flow mp3f_mad_error (void *context, struct mad_stream *stream, struct mad_frame *frame);
+static enum mad_flow mp3f_mad_read_error (void *context, struct mad_stream *stream, struct mad_frame *frame);
 static enum mad_flow mp3f_mad_input (void *context, struct mad_stream *stream);
 static enum mad_flow mp3f_mad_first_header (void *context, struct mad_header const *header);
 static enum mad_flow mp3f_mad_first_filter (void *context,
@@ -231,7 +239,6 @@ void mp3f_set_file (MP3_FILE mp3f, FILE *f)
 	mp3f -> need_seek = 0;
 	mp3f -> delay = MP3F_DECODER_DELAY + MP3F_ENCODER_DELAY;
 	mp3f -> skip_amount = mp3f -> delay;
-	mp3f -> first_offset = 0;
 }
 
 int mp3f_analyze (MP3_FILE mp3f)
@@ -382,10 +389,7 @@ int mp3f_seek (MP3_FILE mp3f, MP3F_OFFSET sample)
 
 	/* Calculate where we need to seek */
 	frame = sample / mp3f -> samples_per_frame;
-	if ( frame ) /* libMAD can skip the first frame... */
-		-- frame; 
-	if ( frame ) /* ...and the first frame it decodes is useless */
-		-- frame; 
+	frame = frame > MP3F_PREROLL_FRAMES ? frame - MP3F_PREROLL_FRAMES : 0;
 Melder_assert (mp3f -> frames_per_location > 0);
 Melder_assert (mp3f -> num_locations > 0);
 	location = frame / mp3f -> frames_per_location;
@@ -399,7 +403,6 @@ Melder_assert (location >= 0);
 	if (fseek (mp3f -> f, offset, SEEK_SET) < 0)
 		return 0;
 
-	mp3f -> first_offset = offset;
 	mp3f -> skip_amount = sample - base;
 	mp3f -> need_seek = 0;
 
@@ -435,7 +438,7 @@ int mp3f_read (MP3_FILE mp3f, MP3F_OFFSET num_samples)
 			nullptr /* Header */,
 			nullptr /* Filter */,
 			mp3f_mad_report_samples,
-			mp3f_mad_error,
+			mp3f_mad_read_error,
 			nullptr /* Message */);
 
 	mp3f -> read_amount = num_samples;
@@ -455,14 +458,7 @@ static enum mad_flow mp3f_mad_report_samples (void *context, struct mad_header c
 	if (! mp3f || ! mp3f -> callback)
 		return MAD_FLOW_BREAK;
 	
-	if (mp3f -> first_offset) {
-		/* libMAD can decide to skip the first frame */
-		if (header -> offset > mp3f -> first_offset) {
-			MP3_DPRINTF (("Skip %u of %lu\n", length, mp3f -> skip_amount));
-			mp3f -> skip_amount -= length;
-		}
-		mp3f -> first_offset = 0;
-	}
+	(void) header;
 
 	if (mp3f -> skip_amount >= length) {
 		mp3f -> skip_amount -= length;
@@ -511,6 +507,20 @@ static enum mad_flow mp3f_mad_error(void *context, struct mad_stream *stream, st
 	(void) stream;
 	(void) frame;
 	return MAD_FLOW_CONTINUE;
+}
+
+/*
+ * While reading samples, a frame with a good header always has to take up its time,
+ * because mp3f_analyze counted it. If its contents cannot be decoded (after a seek this happens
+ * as long as the bit reservoir is incomplete), we make it silent instead of dropping it.
+ */
+static enum mad_flow mp3f_mad_read_error(void *context, struct mad_stream *stream, struct mad_frame *frame)
+{
+	(void) context;
+	if (stream -> error < MAD_ERROR_BADCRC)
+		return MAD_FLOW_CONTINUE;   /* no frame here */
+	mad_frame_mute (frame);
+	return MAD_FLOW_IGNORE;   /* go on with this frame */
 }
 
 /* This function was adapted from Audacity */
