@@ -469,6 +469,7 @@ Thing_define (GuiButton, GuiControl) {
 #define GuiButton_INSENSITIVE  4
 #define GuiButton_ATTRACTIVE  8
 #define GuiButton_MULTILINE  16
+#define GuiButton_MNEMONIC  32   /* GTK only: the text may contain an underscore before the Alt+letter */
 GuiButton GuiButton_create (GuiForm parent,
 	int left, int right, int top, int bottom,
 	conststring32 text,
@@ -856,6 +857,7 @@ Thing_define (GuiMenuItem, GuiThing) {
 #define GuiMenu_UNDERLINED  (1 << 12)
 #define GuiMenu_RADIO_FIRST  (1 << 13)
 #define GuiMenu_RADIO_NEXT  (1 << 14)
+#define GuiMenu_MNEMONIC  (1 << 15)   /* GTK only, for GuiMenu_createInForm: the title may contain an underscore before the Alt+letter */
 #define GuiMenu_BUTTON_STATE_MASK  (GuiMenu_INSENSITIVE|GuiMenu_CHECKBUTTON|GuiMenu_TOGGLE_ON|GuiMenu_ATTRACTIVE|GuiMenu_UNDERLINED|GuiMenu_RADIO_FIRST|GuiMenu_RADIO_NEXT)
 
 /* These are ingored by GuiMenu_addItem, but can be used by higher-level command logic: */

@@ -32,6 +32,44 @@ static GuiMenuItem praat_writeMenuSeparator;
 static GuiForm praat_form;
 static bool actionsInvisible = false;
 
+#if gtk
+	/*
+		Alt+letter shortcuts for the buttons in the dynamic menu (right-hand side of the Objects window):
+		the first letter of a title that nobody has taken yet gets the underscore.
+		The letters P, N, O, S and H already belong to the menu bar (Praat, New, Open, Save, Help),
+		and R, C, I, F and E to the fixed buttons (Rename, Copy, Inspect, Info, Remove; see praat_menuCommands.cpp).
+	*/
+	constexpr uint32 MNEMONICS_OF_MENU_BAR = (1u << ('p' - 'a')) | (1u << ('n' - 'a')) | (1u << ('o' - 'a')) | (1u << ('s' - 'a')) | (1u << ('h' - 'a'))
+		| (1u << ('r' - 'a')) | (1u << ('c' - 'a')) | (1u << ('i' - 'a')) | (1u << ('f' - 'a')) | (1u << ('e' - 'a'));
+	static uint32 theMnemonicsUsed = MNEMONICS_OF_MENU_BAR;
+	static conststring32 mnemonicTitle (conststring32 title) {
+		static MelderString buffer;
+		MelderString_empty (& buffer);
+		bool assigned = false;
+		for (const char32 *p = title; *p != U'\0'; p ++) {
+			if (! assigned && *p < 128 && ((*p >= U'a' && *p <= U'z') || (*p >= U'A' && *p <= U'Z'))) {
+				const uint32 bit = 1u << ((*p | 0x20) - U'a');
+				if (! (theMnemonicsUsed & bit)) {
+					theMnemonicsUsed |= bit;
+					assigned = true;
+					MelderString_appendCharacter (& buffer, U'_');
+				}
+			}
+			if (*p == U'_')
+				MelderString_appendCharacter (& buffer, U'_');   // a literal underscore has to be doubled
+			MelderString_appendCharacter (& buffer, *p);
+		}
+		return buffer.string;
+	}
+	#define MNEMONIC_TITLE(title)  mnemonicTitle (title)
+	#define MNEMONIC_BUTTON  GuiButton_MNEMONIC
+	#define MNEMONIC_MENU  GuiMenu_MNEMONIC
+#else
+	#define MNEMONIC_TITLE(title)  (title)
+	#define MNEMONIC_BUTTON  0
+	#define MNEMONIC_MENU  0
+#endif
+
 static void fixSelectionSpecification (ClassInfo *class1, integer *n1, ClassInfo *class2, integer *n2, ClassInfo *class3, integer *n3) {
 /*
 	Function:
@@ -714,6 +752,9 @@ void praat_actions_show () {
 	*/
 	if (! theCurrentPraatApplication -> batch && ! Melder_backgrounding) {
 		actionsInvisible = false;
+		#if gtk
+			theMnemonicsUsed = MNEMONICS_OF_MENU_BAR;
+		#endif
 		GuiMenu currentSubmenu1 = nullptr, currentSubmenu2 = nullptr;
 		bool writeMenuGoingToSeparate = false;
 		int y = Machine_getMenuBarBottom () + 10;
@@ -752,8 +793,8 @@ void praat_actions_show () {
 				} else {
 					my button = GuiButton_createShown (praat_form,
 						BUTTON_LEFT, BUTTON_RIGHT, y, y + Gui_PUSHBUTTON_HEIGHT,
-						my added ? Melder_cat (U"\u207A", my title.get()) : my title.get(), gui_button_cb_menu,
-						me, ( my executable ? 0 : GuiButton_INSENSITIVE ) | ( my attractive ? GuiButton_ATTRACTIVE : 0 )
+						MNEMONIC_TITLE (my added ? Melder_cat (U"\u207A", my title.get()) : my title.get()), gui_button_cb_menu,
+						me, ( my executable ? 0 : GuiButton_INSENSITIVE ) | ( my attractive ? GuiButton_ATTRACTIVE : 0 ) | MNEMONIC_BUTTON
 					);
 					y += Gui_PUSHBUTTON_HEIGHT + BUTTON_VSPACING;
 				}
@@ -778,7 +819,7 @@ void praat_actions_show () {
 				if (my depth == 0 || ! currentSubmenu1) {
 					currentSubmenu1 = GuiMenu_createInForm (praat_form,
 						BUTTON_LEFT, BUTTON_RIGHT, y, y + Gui_PUSHBUTTON_HEIGHT,
-						my added ? Melder_cat (U"\u207A", my title.get()) : my title.get(), 0
+						MNEMONIC_TITLE (my added ? Melder_cat (U"\u207A", my title.get()) : my title.get()), MNEMONIC_MENU
 					);
 					y += Gui_PUSHBUTTON_HEIGHT + BUTTON_VSPACING;
 					my button = currentSubmenu1 -> d_cascadeButton.get();
