@@ -136,11 +136,13 @@ void structPowerCepstrumWorkspace :: subtractTrend () {
 		const double db_cepstrum = powerCepstrum -> v_getValueAtSample (j, 1, 1);
 		const double aboveBackground = db_cepstrum - getTrend (quefrency);
 		/*
-			As of Praat 6.0.5 we only subtract the background and don't clip anymore.
-			After clipping there is the risk that the peak's height with parabolic interpolation is measured differently.
+			As of Praat 6.0.5 we only subtract the background and we don't clip anymore.
+			After clipping there is the risk that both the peak's height and position with parabolic interpolation are a few percent off.
 			For example, if the amplitudes in the left and right bin near the peak bin were different and one or both
-			of them are below the trend line they were made equal and paranolic interpolation just picks the peak in
-			Not clipping makes the cpp values before and after trend removal much more similar.
+			of them are below the trend line they were made equal and parabolic interpolation just picks the peaks bin value.
+			Not clipping leaves the cpp values before and after trend removal much more similar because the trend values
+			that were subtracted at the left, middle and right bin are almost equal.
+			trend.
 		*/
 		const double diff = (compatibleWith6048 ? Melder_clippedLeft (0.0, aboveBackground) : aboveBackground);
 		powerCepstrum -> z [1] [j] = exp (diff * NUMln10 / 10.0);
