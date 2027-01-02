@@ -715,7 +715,7 @@ SCRIPT (5, 3, U""
 	"removeObject: kg, vowel, cepstrogram, cepstrum, smooth\n")
 MAN_END
 
-MAN_BEGIN (U"PowerCepstrum: Subtract trend...", U"djmw", 20190914)
+MAN_BEGIN (U"PowerCepstrum: Subtract trend...", U"djmw", 20270101)
 INTRO (U"Subtract the cepstrum trend from the selected @@PowerCepstrum@.")
 ENTRY (U"Settings")
 TERM (U"##Trend line quefrency range (s)#")
@@ -724,6 +724,15 @@ TERM (U"##Trend type#")
 DEFINITION (PowerCepstrum_manual_trendType)
 TERM (U"##Fit method#")
 DEFINITION (PowerCepstrum_manual_fitMethod)
+ENTRY (U"Changed behaviour")
+NORMAL (U"Before Praat version 7.0.5 values lower than the trend were clipped to zero. This unfortunately had the effect "
+	"that parabolic interpolation after trend removal could differ a few percent both in the position as well as the height "
+	"of the peak. "
+	"For example, if the bin values left and right of the peak value were different, the parabolic interpolation would place "
+	"the position of peak not at the center bin but somewhat more towards the highest of the two (either the left or the "
+	"right bin) and the height would then be a little higher then the value of the centre bin. If, at the same time, the "
+	"left and right bin values were below the trend line, then after trend removal they became zero because of this clipping "
+	"and parabolic interpolation would place the peak exactly at the middle bin and the value equal to the centre bin's value. ")
 MAN_END
 
 MAN_BEGIN (U"Formant & Spectrogram: To IntensityTier...", U"djmw", 20130109)
